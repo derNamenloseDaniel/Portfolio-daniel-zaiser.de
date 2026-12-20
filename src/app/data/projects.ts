@@ -78,6 +78,7 @@ export const LANGUAGES: Record<string, string> = {
   'QuizCheater': 'TypeScript',
   'ng-cyberpunk-minigame': 'TypeScript',
   'geoguessr-hints': 'Python',
+  'random': 'HTML',
   'pc-noise-reduction': 'Markdown',
   'isekai-idle-mockups': 'HTML',
   'archmage-idle': 'TypeScript',
@@ -389,6 +390,25 @@ export const PROJECTS: Project[] = [
     lastTouched: '2026-07',
     estHours: 30,
     demo: `${PAGES}/geoguessr-hints`,
+    preview: true,
+  },
+  {
+    name: 'random',
+    category: 'serious',
+    tech: ['HTML', 'SVG', 'JavaScript', 'GeoJSON', 'mapshaper'],
+    description: {
+      en: 'A home for small standalone HTML pages. The first one is a GeoGuessr study aid: an interactive map of Vietnam’s 34 provinces after the 2025 reform. Hovering a province shows its official abbreviation, capital, phone area codes and the old provinces it was merged from; the search ignores accents and turns a number off a shop sign (0286 …) into its province.',
+      de: 'Ein Zuhause für kleine, eigenständige HTML-Seiten. Die erste ist eine GeoGuessr-Lernhilfe: eine interaktive Karte der 34 Provinzen Vietnams nach der Reform 2025. Beim Überfahren zeigt jede Provinz ihr amtliches Kürzel, die Hauptstadt, die Vorwahlen und aus welchen Alt-Provinzen sie entstand; die Suche ignoriert Akzente und macht aus einer Nummer vom Ladenschild (0286 …) die passende Provinz.',
+    },
+    knowledge: {
+      en: 'Shrinking a 16 MB boundary GeoJSON to one 80 KB file: topology-preserving simplification with mapshaper and the projection baked into SVG paths, plus catching a mislabelled province in the source data. Accent-free Vietnamese search by Unicode folding (NFD, đ→d) that keeps character positions so the match can still be highlighted — and why Hà Nội and HCM have 3-digit area codes, so 0286 means 028.',
+      de: 'Ein 16-MB-Grenz-GeoJSON auf eine 80-KB-Datei bringen: topologieerhaltende Vereinfachung mit mapshaper, die Projektion direkt in SVG-Pfade gerechnet, dazu eine falsch beschriftete Provinz in den Quelldaten entdeckt. Akzentfreie Suche auf Vietnamesisch per Unicode-Faltung (NFD, đ→d), die die Zeichenpositionen erhält, damit der Treffer markiert werden kann — und warum Hà Nội und HCM dreistellige Vorwahlen haben, 0286 also 028 bedeutet.',
+    },
+    commits: 5,
+    started: '2026-12',
+    lastTouched: '2026-12',
+    estHours: 4,
+    demo: `${PAGES}/random/geoguessr/vietnam-provinces.html`,
     preview: true,
   },
 

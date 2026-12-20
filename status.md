@@ -144,3 +144,7 @@ sie richten sich per `prepare`-Snippet erst einen sehenswerten Spielstand ein.
    GitHub Pages (inkl. Zertifikats-Geburtshilfe durch erneutes Setzen der Custom Domain);
    mit dem Nameserver-Wechsel am 30.09. wurde sie wieder abgebaut. Details:
    `docs/anleitung-cloudflare-pages.md`.
+8. **20.12.2026:** Projektkarte `random` (Repo für kleine, eigenständige HTML-Seiten) direkt
+   neben `geoguessr-hints` ergänzt; erste Seite ist die Vietnam-Provinzkarte
+   (`random/geoguessr/vietnam-provinces.html`). Vorschaubild über ein `prepare`-Snippet in
+   `tools/capture-previews.js` aufgenommen (Ladenschild-Nummer in der Suche, HCM markiert).

@@ -28,6 +28,18 @@ const TARGETS = {
   'Portfolio-daniel-zaiser.de': { url: 'https://daniel-zaiser.de', wait: 2500 },
   'homestream': { url: `${PAGES}/homestream`, wait: 2000 },
   'geoguessr-hints': { url: `${PAGES}/geoguessr-hints`, wait: 6000 },
+  // Leere Karte sagt wenig: eine Ladenschild-Nummer in die Suche tippen, dann steht
+  // das Dropdown offen und HCM ist auf der Karte und im Seitenpanel markiert.
+  'random': {
+    url: `${PAGES}/random/geoguessr/vietnam-provinces.html`,
+    wait: 800,
+    // Eigener Block-Scope: die Seite hat selbst ein globales const q.
+    prepare: `{
+      const box = document.getElementById('q');
+      box.value = '0286 251 0916';
+      box.dispatchEvent(new Event('input', { bubbles: true }));
+    }`,
+  },
   'incremental-adventure': { url: `${PAGES}/incremental-adventure`, wait: 4000 },
   'stardust-to-singularity': { url: `${PAGES}/stardust-to-singularity`, wait: 6000 },
   'ratespiel-wer-bin-ich': { url: `${PAGES}/ratespiel-wer-bin-ich`, wait: 3000, dismiss: 'Im Browser' },
