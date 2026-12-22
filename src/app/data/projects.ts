@@ -395,20 +395,20 @@ export const PROJECTS: Project[] = [
   {
     name: 'random',
     category: 'serious',
-    tech: ['HTML', 'SVG', 'JavaScript', 'GeoJSON', 'mapshaper'],
+    tech: ['HTML', 'SVG', 'JavaScript', 'GeoJSON', 'mapshaper', 'Python'],
     description: {
-      en: 'A home for small standalone HTML pages. The first one is a GeoGuessr study aid: an interactive map of Vietnam’s 34 provinces after the 2025 reform. Hovering a province shows its official abbreviation, capital, phone area codes and the old provinces it was merged from; the search ignores accents and turns a number off a shop sign (0286 …) into its province.',
-      de: 'Ein Zuhause für kleine, eigenständige HTML-Seiten. Die erste ist eine GeoGuessr-Lernhilfe: eine interaktive Karte der 34 Provinzen Vietnams nach der Reform 2025. Beim Überfahren zeigt jede Provinz ihr amtliches Kürzel, die Hauptstadt, die Vorwahlen und aus welchen Alt-Provinzen sie entstand; die Suche ignoriert Akzente und macht aus einer Nummer vom Ladenschild (0286 …) die passende Provinz.',
+      en: 'Learnable maps for GeoGuessr: click your way through the phone area codes of Argentina and Vietnam until a number on a shop sign tells you the region. Each map has a timed quiz, a border tour showing where one code ends and the next begins, and a road map without code borders to practise under game conditions. An overview collects all maps by category, searches codes and cities across them and brings codes back for review when they are due.',
+      de: 'Lernkarten für GeoGuessr: Man klickt sich durch die Telefonvorwahlen von Argentinien und Vietnam, bis eine Nummer auf dem Ladenschild die Region verrät. Jede Karte hat ein Quiz mit Timer, eine Grenz-Tour, die zeigt, wo ein Code endet und der nächste beginnt, und eine Straßenkarte ohne Codegrenzen zum Üben wie im Spiel. Eine Übersicht sammelt alle Karten nach Kategorie, durchsucht Vorwahlen und Städte und legt Codes wieder vor, wenn sie fällig sind.',
     },
     knowledge: {
-      en: 'Shrinking a 16 MB boundary GeoJSON to one 80 KB file: topology-preserving simplification with mapshaper and the projection baked into SVG paths, plus catching a mislabelled province in the source data. Accent-free Vietnamese search by Unicode folding (NFD, đ→d) that keeps character positions so the match can still be highlighted — and why Hà Nội and HCM have 3-digit area codes, so 0286 means 028.',
-      de: 'Ein 16-MB-Grenz-GeoJSON auf eine 80-KB-Datei bringen: topologieerhaltende Vereinfachung mit mapshaper, die Projektion direkt in SVG-Pfade gerechnet, dazu eine falsch beschriftete Provinz in den Quelldaten entdeckt. Akzentfreie Suche auf Vietnamesisch per Unicode-Faltung (NFD, đ→d), die die Zeichenpositionen erhält, damit der Treffer markiert werden kann — und warum Hà Nội und HCM dreistellige Vorwahlen haben, 0286 also 028 bedeutet.',
+      en: 'Argentina publishes no map of its area codes, so the borders are estimated from about 2,900 towns with a known code (Voronoi cells merged by code), then compared with province borders, rivers and national roads to work out what each border follows. Plus spaced repetition in localStorage, one shared map engine for all countries, and accent-free search by Unicode folding (NFD, đ→d).',
+      de: 'Für Argentiniens Vorwahlen gibt es keine offizielle Karte. Die Grenzen sind deshalb aus rund 2.900 Orten mit bekannter Vorwahl geschätzt (Voronoi-Zellen, nach Code zusammengefasst) und dann mit Provinzgrenzen, Flüssen und Nationalstraßen abgeglichen, um herauszufinden, woran sich jede Grenze hält. Dazu zeitlich gestaffeltes Wiederholen im localStorage, eine gemeinsame Karten-Engine für alle Länder und akzentfreie Suche per Unicode-Faltung (NFD, đ→d).',
     },
-    commits: 5,
+    commits: 8,
     started: '2026-12',
     lastTouched: '2026-12',
     estHours: 4,
-    demo: `${PAGES}/random/geoguessr/vietnam-provinces.html`,
+    demo: `${PAGES}/random/geoguessr/learnable-overview.html`,
     preview: true,
   },
 

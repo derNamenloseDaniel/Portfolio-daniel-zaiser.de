@@ -25,7 +25,7 @@ export const PREVIEW_VERSIONS: Record<string, string> = {
   "multiplayer-games": "2959593b",
   "ng-cyberpunk-minigame": "df832225",
   "ng-whatsapp-clone": "90ded9a1",
-  "random": "944b390b",
+  "random": "f5b64cd2",
   "ratespiel-wer-bin-ich": "4829202a",
   "revolution-idle-clone": "975166e3",
   "stardust-to-singularity": "b577bd52"

@@ -148,3 +148,6 @@ sie richten sich per `prepare`-Snippet erst einen sehenswerten Spielstand ein.
    neben `geoguessr-hints` ergänzt; erste Seite ist die Vietnam-Provinzkarte
    (`random/geoguessr/vietnam-provinces.html`). Vorschaubild über ein `prepare`-Snippet in
    `tools/capture-previews.js` aufgenommen (Ladenschild-Nummer in der Suche, HCM markiert).
+9. **22.12.2026:** Projektkarte `random` führt jetzt zur Lernübersicht
+   (`random/geoguessr/learnable-overview.html`) statt zur Vietnam-Provinzkarte. Texte und
+   Vorschaubild angepasst; das `prepare`-Snippet legt dafür einen Beispiel-Lernstand an.
