@@ -28,16 +28,18 @@ const TARGETS = {
   'Portfolio-daniel-zaiser.de': { url: 'https://daniel-zaiser.de', wait: 2500 },
   'homestream': { url: `${PAGES}/homestream`, wait: 2000 },
   'geoguessr-hints': { url: `${PAGES}/geoguessr-hints`, wait: 6000 },
-  // Leere Karte sagt wenig: eine Ladenschild-Nummer in die Suche tippen, dann steht
-  // das Dropdown offen und HCM ist auf der Karte und im Seitenpanel markiert.
+  // Ohne Lernstand sind die Länder auf den Karten grau. Also einen Beispielstand in den
+  // localStorage dieser Aufnahme legen, dann leuchten die gelernten Regionen farbig.
   'random': {
-    url: `${PAGES}/random/geoguessr/vietnam-provinces.html`,
+    url: `${PAGES}/random/geoguessr/learnable-overview.html`,
     wait: 800,
-    // Eigener Block-Scope: die Seite hat selbst ein globales const q.
     prepare: `{
-      const box = document.getElementById('q');
-      box.value = '0286 251 0916';
-      box.dispatchEvent(new Event('input', { bubbles: true }));
+      const level = (keys, n) => Object.fromEntries(keys.map((k) => [k, n]));
+      const save = (k, v) => localStorage.setItem(k, JSON.stringify(v));
+      save('arcodes.levels', { ...level([11, 22, 23, 24, 26, 29, 33, 34, 35, 38], 3), 28: 1, 37: 2 });
+      save('vncodes.levels', { ...level([20, 21, 22, 23, 24, 25, 28], 3), 26: 1, 29: 2 });
+      render();
+      document.querySelector('#phone-codes').scrollIntoView();
     }`,
   },
   'incremental-adventure': { url: `${PAGES}/incremental-adventure`, wait: 4000 },
