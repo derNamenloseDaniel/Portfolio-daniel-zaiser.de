@@ -33,6 +33,11 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/arcade/arcade').then((m) => m.Arcade),
   },
   {
+    path: 'impressum',
+    title: 'footer.imprint',
+    loadComponent: () => import('./pages/impressum/impressum').then((m) => m.Impressum),
+  },
+  {
     path: '**',
     title: 'notfound.title',
     loadComponent: () => import('./pages/not-found/not-found').then((m) => m.NotFound),
