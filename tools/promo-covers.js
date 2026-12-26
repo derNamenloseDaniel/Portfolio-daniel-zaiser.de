@@ -12,14 +12,14 @@
  * src/styles.scss and the typographic cover (.feat-ph) in projects.scss. Provider names
  * appear as text only — no third-party logos.
  *
- * Usage:  npm i --no-save puppeteer-core  &&  node tools/promo-covers.js [name...]
- *         (CHROME_PATH overrides the Chrome location)
+ * Usage:  node tools/promo-covers.js [name...]
+ *         (tools/chrome.js finds the Chrome, CHROME_PATH overrides it)
  */
 const puppeteer = require('puppeteer-core');
 const fs = require('fs');
 const path = require('path');
+const launchOptions = require('./chrome');
 
-const CHROME = process.env.CHROME_PATH || 'C:/Program Files/Google/Chrome/Application/chrome.exe';
 const OUT = path.join(__dirname, '..', 'public', 'images', 'previews', 'projects');
 
 const CHECK = `<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 12.5l5 5L19.5 7"/></svg>`;
@@ -123,7 +123,7 @@ const COVERS = {
 
 (async () => {
   const only = process.argv.slice(2);
-  const browser = await puppeteer.launch({ executablePath: CHROME, headless: 'new', args: ['--hide-scrollbars'] });
+  const browser = await puppeteer.launch(launchOptions());
   for (const [name, html] of Object.entries(COVERS)) {
     if (only.length && !only.includes(name)) continue;
     const page = await browser.newPage();
