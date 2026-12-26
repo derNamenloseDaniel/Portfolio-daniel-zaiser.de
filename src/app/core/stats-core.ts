@@ -10,7 +10,7 @@
 /** A part of a repo that has its own project entry. Its commits are not counted for the repo. */
 export const SPLITS = [{ name: 'learnable-maps', repo: 'random', path: 'geoguessr' }];
 
-export const MAPS_SITE = 'https://dernamenlosedaniel.github.io/random/geoguessr/';
+export const MAPS_SITE = 'https://learnablemaps.com/';
 
 export type DataLang = 'en' | 'de';
 export type ChangeKind = 'new' | 'better' | 'fixed';
