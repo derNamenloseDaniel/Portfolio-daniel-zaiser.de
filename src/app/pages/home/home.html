@@ -4,7 +4,7 @@
     <h1>Daniel <span class="accent">Zaiser</span></h1>
     <h2 class="role">{{ i18n.t('home.role') }}</h2>
     <p class="tagline">{{ i18n.t('home.tagline') }}</p>
-    <p class="pitch muted">{{ i18n.t('home.pitch') }}</p>
+    <p class="pitch muted">{{ i18n.t('home.pitch') }}@if (job) { {{ i18n.pick(job) }}}</p>
 
     <div class="hero-actions">
       <a routerLink="/projects" class="btn primary">{{ i18n.t('home.visitor.cta') }}</a>
@@ -22,12 +22,32 @@
       <span class="label">{{ i18n.t('home.stat.repos') }}</span>
     </div>
     <div class="stat glass">
-      <span class="num">3</span>
+      <span class="num">{{ companies }}</span>
       <span class="label">{{ i18n.t('home.stat.companies') }}</span>
     </div>
     <div class="stat glass">
       <span class="num">🏅</span>
       <span class="label">{{ i18n.t('home.stat.cert') }}</span>
+    </div>
+  </section>
+
+  <section class="maps glass" aria-labelledby="maps-title">
+    <a class="world" routerLink="/projects/learnable-maps" tabindex="-1" aria-hidden="true">
+      @defer {
+        <app-learn-world compact />
+      } @placeholder {
+        <span class="hold"></span>
+      }
+    </a>
+    <div class="text">
+      <p class="kicker">{{ i18n.t('home.maps.kicker') }}</p>
+      <h3 id="maps-title">{{ i18n.t('maps.title') }}</h3>
+      <p>{{ facts.t('home.maps.text') }}</p>
+      <p class="fresh">v{{ maps.version() }} · {{ i18n.t('maps.updated') }} {{ clock.ago(maps.updatedAt()) }}</p>
+      <div class="actions">
+        <a class="btn primary" [href]="maps.url()" target="_blank" rel="noopener">{{ i18n.t('maps.cta.open') }} ↗</a>
+        <a class="btn" routerLink="/projects/learnable-maps">{{ i18n.t('home.maps.cta') }}</a>
+      </div>
     </div>
   </section>
 
@@ -42,6 +62,16 @@
       <p class="muted">{{ i18n.t('home.recruiter.text') }}</p>
       <span class="go">{{ i18n.t('home.recruiter.cta') }} →</span>
     </a>
+  </section>
+
+  <section class="recent" aria-labelledby="recent-title">
+    <h3 id="recent-title">{{ i18n.t('home.recent.title') }}</h3>
+    <ol>
+      @for (r of recent(); track r.name) {
+        <li><span class="name">{{ r.name }}</span> <time [attr.datetime]="r.last">{{ clock.ago(r.last) }}</time></li>
+      }
+    </ol>
+    <a routerLink="/projects">{{ i18n.t('home.recent.all') }} →</a>
   </section>
 
   <section class="tech">

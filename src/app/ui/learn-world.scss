@@ -1,0 +1,95 @@
+:host {
+  display: block;
+}
+
+svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+path {
+  stroke: var(--map-line);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+.none {
+  fill: var(--map-none);
+  background: var(--map-none);
+}
+
+.open {
+  fill: var(--map-open);
+  background: var(--map-open);
+}
+
+/* One hue, in steps: more maps, stronger color. */
+.n1 {
+  fill: var(--map-1);
+  background: var(--map-1);
+}
+
+.n2 {
+  fill: var(--map-2);
+  background: var(--map-2);
+}
+
+.n3 {
+  fill: var(--map-3);
+  background: var(--map-3);
+}
+
+:host:not(.compact) .has {
+  cursor: pointer;
+}
+
+path.on {
+  stroke: var(--text-1);
+  stroke-width: 1.5;
+}
+
+.below {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.4rem 1.5rem;
+  margin-top: 0.6rem;
+}
+
+/* Room for two lines, so that nothing moves when the pointer enters a country. */
+.readout {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  gap: 0 0.9rem;
+  flex: 1 1 20rem;
+  min-height: 3.2em;
+  margin: 0;
+  font-size: 0.92rem;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  gap: 0.3rem 0.9rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.8rem;
+  color: var(--text-2);
+
+  li {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+  }
+
+  i {
+    width: 12px;
+    height: 12px;
+    border-radius: 3px;
+    border: 1px solid var(--glass-border);
+  }
+}

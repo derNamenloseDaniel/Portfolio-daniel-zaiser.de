@@ -4,15 +4,17 @@
  * Content is intentionally German only (target audience: friends).
  */
 
+import { MAPS_SITE } from '../core/stats-core';
 import { previewPath } from './projects';
 
-export type GameCategory = 'idle' | 'party' | 'action' | 'story' | 'kreativ' | 'experiment' | 'tool';
+export type GameCategory = 'idle' | 'lernen' | 'party' | 'action' | 'story' | 'kreativ' | 'experiment' | 'tool';
 
 /** Section on the arcade page. Games only — minis/tools are deliberately not sold as games. */
 export type GameKind = 'game' | 'mini' | 'tool';
 
 export const CATEGORY_LABELS: Record<GameCategory, string> = {
   idle: '⏳ Idle & Clicker',
+  lernen: '🌍 Lernen & Quiz',
   party: '🎉 Party',
   action: '⚔️ Action',
   story: '📖 Story',
@@ -37,6 +39,7 @@ export interface Game {
   playtime: string;
   /** For which situation/mood this is the right pick. */
   situation: string;
+  /** Texts may contain {tokens}, see core/facts.ts: numbers that grow are never typed in. */
   description: string;
   tags: string[];
   /** Optional screenshot (from the old-site archive or public/images/previews). */
@@ -48,6 +51,8 @@ export interface Game {
    */
   preview?: string;
   featured?: boolean;
+  /** A line of live numbers on the card, with {tokens}. */
+  live?: string;
 }
 
 const PAGES = 'https://dernamenlosedaniel.github.io';
@@ -61,17 +66,33 @@ export const gamePreview = (g: Game): string | undefined => g.preview ?? g.image
 export const GAMES: Game[] = [
   // ===== 🎮 Spiele (fertig & spielbar) =====
   {
+    title: 'Lernkarten für GeoGuessr',
+    emoji: '🗺️',
+    url: `${MAPS_SITE}de/learnable-overview.html`,
+    kind: 'game',
+    categories: ['lernen', 'party'],
+    players: '1, im Duell 2',
+    playtime: '5 Min. pro Runde',
+    situation: 'Wenn du in GeoGuessr endlich wissen willst, wo du bist, statt zu raten.',
+    description:
+      'Vorwahlen, Fernstraßen, Provinzen, Flaggen, Leitpfosten, Strommasten: Der Lernmodus erklärt jede Karte Schritt für Schritt, danach fragt das Quiz ab. Es gibt Punkte, Sterne, Meilensteine und eine Weltkarte, die mit deinem Wissen aufleuchtet. Freunde forderst du per Link heraus, oder ihr spielt live gegeneinander: beide drücken Bereit, drei Sekunden, los. Ohne Konto.',
+    tags: ['GeoGuessr', 'Quiz', 'Live-Duell', 'Geografie', 'Browser & Handy'],
+    preview: shot('learnable-maps-de'),
+    featured: true,
+    live: '{maps} Karten · {quizzes} Quiz · v{mapsVersion}',
+  },
+  {
     title: 'Malazan \u2014 Das Buch der Gefallenen',
     emoji: '🃏',
     url: `${PAGES}/malazan-cyoa/`,
     kind: 'game',
-    // Prolog und Kapitel 1 von elf. Spielbar und fertig erz\u00e4hlt bis dahin,
+    // Ein Buch, das Kapitel f\u00fcr Kapitel erscheint. Spielbar bis zum neuesten,
     // aber es ist kein fertiges Buch \u2014 also steht es in der WIP-Sektion und
     // wird nirgends als eins verkauft.
     wip: true,
     categories: ['story'],
     players: '1',
-    playtime: '30\u201345 Min. (Prolog + Kapitel 1)',
+    playtime: 'ab 30 Min., w\u00e4chst mit jedem Kapitel',
     situation: 'Wenn du Lust auf eine d\u00fcstere Fantasy-Geschichte hast, in der deine Entscheidungen '
       + 'wirklich etwas kosten \u2014 und du keine 1200 Seiten Roman anfangen willst.',
     description:
@@ -124,7 +145,7 @@ export const GAMES: Game[] = [
     playtime: '20–50+ Std.',
     situation: 'Für lange Abende, den Zweitmonitor und alle, die „nur noch ein Upgrade“ sagen.',
     description:
-      '„Chroniken des vergessenen Weges“: ein textbasiertes Incremental-RPG in vier Kapiteln, mit NPCs, Quests, Kämpfen, Bedürfnissen, Skillbaum und Musik. Mein Herzensprojekt (fast 300 Commits) — läuft im Browser und auf dem Handy und spielt nebenbei weiter.',
+      '„Chroniken des vergessenen Weges“: ein textbasiertes Incremental-RPG in vier Kapiteln, mit NPCs, Quests, Kämpfen, Bedürfnissen, Skillbaum und Musik. Mein Herzensprojekt ({incrementalCommits} Commits) — läuft im Browser und auf dem Handy und spielt nebenbei weiter.',
     tags: ['Idle', 'Text-RPG', 'Quests', 'Browser & Handy'],
     featured: true,
     preview: shot('incremental-adventure'),
@@ -318,7 +339,7 @@ export const GAMES: Game[] = [
     playtime: 'täglich im Einsatz',
     situation: 'Browser-Extension, kein Spiel: erleichtert den Browser-Alltag.',
     description:
-      'Browser-Erweiterung für 15 Streaming- und Videoseiten (YouTube, Netflix, Crunchyroll, Twitch …): Intro überspringen, Geschwindigkeit von 0,2× bis 5×, automatisch anmelden, deutsche Synchros hervorheben. Seit 2022 täglich im Einsatz, Installation steht im Repo.',
+      'Browser-Erweiterung für mehr als 15 Streaming- und Videoseiten (YouTube, Netflix, Crunchyroll, Twitch …): Intro überspringen, Geschwindigkeit von 0,2× bis 5×, automatisch anmelden, deutsche Synchros hervorheben. Seit 2022 täglich im Einsatz, Installation steht im Repo.',
     tags: ['Extension', 'Streaming', 'Produktivität', 'Repo'],
     preview: shot('chrome-utilities'),
   },
@@ -347,10 +368,10 @@ export const GAMES: Game[] = [
     wip: true,
     categories: ['idle'],
     players: '1',
-    playtime: 'aktuell kaum spielbar',
+    playtime: 'kaum spielbar',
     situation: 'Nur für Neugierige — angefangen und liegen geblieben.',
     description:
-      'Begonnener Nachbau der Kern-Mechanik von Revolution Idle. Im aktuellen Zustand praktisch unspielbar — kein fertiges Spiel, nur ein Anfang.',
+      'Begonnener Nachbau der Kern-Mechanik von Revolution Idle. Praktisch unspielbar — kein fertiges Spiel, nur ein Anfang.',
     tags: ['Unfertig', 'Idle', 'Klon'],
     preview: shot('revolution-idle-clone'),
   },

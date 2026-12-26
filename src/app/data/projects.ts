@@ -1,32 +1,35 @@
-import { LText } from '../core/i18n';
+import { Lang, LText } from '../core/i18n';
+import { MAPS_SITE, SPLITS } from '../core/stats-core';
 import { PREVIEW_VERSIONS } from './preview-versions';
 
+/**
+ * Texts here may contain {tokens} such as {animeTitles} or {maps}: core/facts.ts fills in the
+ * current number. Never type a number into a text that can grow.
+ */
 export interface Project {
-  /** Repository name on GitHub. */
+  /** Repository name on GitHub, or the name of a part of one (SPLITS in core/stats-core.ts). */
   name: string;
+  /** Shown instead of the name. */
+  title?: LText;
   category: 'serious' | 'guides' | 'fun' | 'abandoned';
   tech: string[];
   description: LText;
   knowledge: LText;
-  commits: number;
   /**
-   * Commits made by hand (me, or an AI agent on my behalf) — only set for repos where bots
-   * (GitHub Actions, data/version bots) also commit. Snapshot from 2026-11-15, counted by
-   * author on GitHub. The page derives "automated" as live total minus this, so ongoing bot
-   * commits never inflate the hand-made count.
+   * Honest rough estimate, in hours, made when the project had `estCommits` commits by hand.
+   * It grows with the commits made since, see hoursOf() on the projects page.
    */
-  manualCommits?: number;
-  /** YYYY-MM of first commit / repo creation. */
-  started: string;
-  /** YYYY-MM of last push. */
-  lastTouched: string;
-  /** Honest rough estimate, in hours. */
   estHours: number;
-  /** Set when a GitHub Pages demo exists. */
-  demo?: string;
+  estCommits: number;
+  /**
+   * Only for private repos: GitHub shows their numbers to nobody else, so
+   * tools/update-private-stats.js writes them here. All others: data/snapshot.json, then live.
+   */
+  stats?: { commits: number; started: string; lastTouched: string; language: string; asOf: string };
+  /** Set when there is something to open. */
+  demo?: string | LText;
   /** Set when a hover-preview screenshot exists at public/images/previews/projects/<name>.webp. */
-  preview?: boolean;
-  highlight?: boolean;
+  preview?: boolean | LText;
   /**
    * Set for the few projects shown big under "Ausgewählte Projekte". Criteria: real use
    * (live site or daily tool), technical depth, sustained work, and something a visitor can
@@ -42,49 +45,15 @@ export interface Project {
 const GH = 'https://github.com/derNamenloseDaniel';
 const PAGES = 'https://dernamenlosedaniel.github.io';
 
-export const repoUrl = (p: Project) => `${GH}/${p.publicRepo ?? p.name}`;
+export const repoUrl = (p: Project) => {
+  const part = SPLITS.find((s) => s.name === p.name);
+  return part ? `${GH}/${part.repo}/tree/HEAD/${part.path}` : `${GH}/${p.publicRepo ?? p.name}`;
+};
 /** The content hash gives a replaced image a new URL, so it loads at once instead of from cache. */
 export const previewPath = (name: string) =>
   `images/previews/projects/${name}.webp?v=${PREVIEW_VERSIONS[name] ?? ''}`;
-export const previewUrl = (p: Project) => previewPath(p.name);
-
-/** Primary GitHub language per repo (from the API, 2026-11-15). */
-export const LANGUAGES: Record<string, string> = {
-  'anime-kalender-de': 'TypeScript',
-  'anime-kalender-nativ': 'JavaScript',
-  'obs-disk-replay-buffer': 'Lua',
-  'geoguessr-clues': 'Markdown',
-  'chrome-utilities': 'JavaScript',
-  'homestream': 'Shell',
-  'bubble-notifications': 'JavaScript',
-  'best_posts': 'TypeScript',
-  'ng-abschlussprojekt-reisekarte': 'TypeScript',
-  'Portfolio-daniel-zaiser.de': 'TypeScript',
-  'calendarApp': 'TypeScript',
-  'custom-scrollbars': 'HTML',
-  'arturs-webseite': 'HTML',
-  'ng-whatsapp-clone': 'TypeScript',
-  'incremental-adventure': 'JavaScript',
-  'stardust-to-singularity': 'TypeScript',
-  'ratespiel-wer-bin-ich': 'JavaScript',
-  'anime-adventure': 'TypeScript',
-  'cosmic-forge': 'GDScript',
-  'endless-arena': 'TypeScript',
-  'revolution-idle-clone': 'JavaScript',
-  'angular-clicker': 'TypeScript',
-  'incremental_adventure__dirty': 'JavaScript',
-  'incremental_adventure': 'JavaScript',
-  'multiplayer-games': 'TypeScript',
-  'QuizCheater': 'TypeScript',
-  'ng-cyberpunk-minigame': 'TypeScript',
-  'geoguessr-hints': 'Python',
-  'random': 'HTML',
-  'pc-noise-reduction': 'Markdown',
-  'isekai-idle-mockups': 'HTML',
-  'archmage-idle': 'TypeScript',
-  'incremental-adventure-rewritten': 'TypeScript',
-  'malazan-cyoa': 'TypeScript',
-};
+export const previewUrl = (p: Project, lang: Lang) =>
+  previewPath(typeof p.preview === 'object' ? p.preview[lang] : p.name);
 
 export const LANGUAGE_COLORS: Record<string, string> = {
   TypeScript: '#3178c6',
@@ -98,16 +67,41 @@ export const LANGUAGE_COLORS: Record<string, string> = {
 };
 
 /**
- * Curated project data. Commits/started/lastTouched/language below are a snapshot from
- * 2026-11-15 and serve as the fallback baseline — the projects page (see GithubLiveStats)
- * fetches these live from the public GitHub API at runtime and overlays them reactively,
- * falling back to this snapshot only if the live fetch fails or a repo is unreachable
- * (e.g. private). Everything else (description, knowledge, category, estHours, tech tags)
- * is curated and never live — GitHub has no API for "hours invested" or a bilingual write-up.
- * estHours is a heuristic from commit count x development span, sanity-checked by memory.
+ * Curated project data: what no API knows. Commits, dates and languages are not here; they
+ * come from data/snapshot.json (tools/snapshot.mjs, before every build) and live from GitHub
+ * on top of it (core/github-live.ts).
  */
 export const PROJECTS: Project[] = [
   // ===== Serious =====
+  {
+    name: 'learnable-maps',
+    title: { en: 'Learnable maps', de: 'Lernkarten' },
+    category: 'serious',
+    tech: ['JavaScript', 'SVG', 'Python', 'GeoJSON', 'Cloudflare Workers', 'Web Crypto', 'GitHub Actions'],
+    description: {
+      en: 'Maps and quizzes that prepare for GeoGuessr: phone codes, highways, provinces, flags, bollards, utility poles, road lines and writing. A guided lesson explains each step and asks right away, points fade if you never repeat, and friends can be challenged by link or in a live duel. No account, English and German, light and dark.',
+      de: 'Karten und Quiz zur Vorbereitung auf GeoGuessr: Vorwahlen, Fernstraßen, Provinzen, Flaggen, Leitpfosten, Strommasten, Straßenlinien und Schrift. Eine geführte Lektion erklärt jeden Schritt und fragt gleich danach ab, Punkte verfallen ohne Wiederholung, und Freunde lassen sich per Link oder im Live-Duell herausfordern. Ohne Konto, auf Deutsch und Englisch, hell und dunkel.',
+    },
+    knowledge: {
+      en: 'One SVG map engine for every map, without a map library, a framework or a build step. Borders nobody publishes: the area codes of Argentina are estimated from about 2,900 towns (Voronoi cells merged by code), then compared with provinces, rivers and roads. Sync between devices without an account, encrypted end to end: the key stays behind the # of a link and never reaches the server.',
+      de: 'Eine SVG-Karten-Engine für alle Karten, ohne Kartenbibliothek, Framework oder Build-Schritt. Grenzen, die niemand veröffentlicht: Argentiniens Vorwahlgebiete sind aus rund 2.900 Orten geschätzt (Voronoi-Zellen, nach Vorwahl zusammengefasst) und mit Provinzen, Flüssen und Straßen abgeglichen. Und Abgleich zwischen Geräten ohne Konto, Ende-zu-Ende-verschlüsselt: Der Schlüssel steht hinter dem # eines Links und erreicht den Server nie.',
+    },
+    // Not used: the hours come from the commit times, see effortHours() in core/stats-core.ts.
+    estHours: 0,
+    estCommits: 0,
+    demo: {
+      en: `${MAPS_SITE}learnable-overview.html`,
+      de: `${MAPS_SITE}de/learnable-overview.html`,
+    },
+    preview: { en: 'learnable-maps-en', de: 'learnable-maps-de' },
+    featured: {
+      metric: { en: '{maps} maps, {quizzes} quizzes, {countries} countries', de: '{maps} Karten, {quizzes} Quiz, {countries} Länder' },
+      benefit: {
+        en: 'Anyone who plays GeoGuessr learns to read a region from a phone number, a road sign or a pole, and sees on a world map how much of it has stuck.',
+        de: 'Wer GeoGuessr spielt, lernt, aus einer Telefonnummer, einem Straßenschild oder einem Mast die Region zu lesen, und sieht auf einer Weltkarte, wie viel davon schon sitzt.',
+      },
+    },
+  },
   {
     name: 'anime-kalender-de',
     category: 'serious',
@@ -120,16 +114,12 @@ export const PROJECTS: Project[] = [
       en: 'Building a dataset nobody publishes: German dub times exist only inside a JavaScript-rendered streaming calendar and one provider API that happens to expose a language code per episode. Everything derived is marked as derived, and a claimed date with no evidence in the scanned window gets dropped rather than shown. Also: hash routing cannot carry a link preview, so every release gets a real prerendered page — and the address bar rewrites itself to it.',
       de: 'Einen Datenbestand aufbauen, den niemand veröffentlicht: Deutsche Sendezeiten stehen nur in einem JS-gerenderten Streaming-Kalender und in einer Anbieter-Schnittstelle, die je Folge den Sprachcode ausweist. Abgeleitetes wird als abgeleitet gekennzeichnet, und ein behaupteter Termin ohne Beleg im abgesuchten Zeitraum fliegt raus, statt angezeigt zu werden. Außerdem: Hash-Routing kann keine Linkvorschau tragen — deshalb bekommt jedes Release eine echte vorgerenderte Seite, und die Adressleiste schreibt sich selbst darauf um.',
     },
-    commits: 9740,
-    manualCommits: 4696,
-    started: '2026-08',
-    lastTouched: '2026-11',
     estHours: 200,
+    estCommits: 4696,
     demo: 'https://anime-kalender.de',
     preview: true,
-    highlight: true,
     featured: {
-      metric: { en: '2,900+ titles, updated daily', de: '2.900+ Titel, täglich aktualisiert' },
+      metric: { en: '{animeTitles} titles, updated daily', de: '{animeTitles} Titel, täglich aktualisiert' },
       benefit: {
         en: 'Anyone who watches anime in German sees at a glance what airs with a dub this week, and can subscribe to it in their own calendar.',
         de: 'Wer Anime auf Deutsch schaut, sieht auf einen Blick, was diese Woche mit Synchro läuft, und kann es im eigenen Kalender abonnieren.',
@@ -148,10 +138,8 @@ export const PROJECTS: Project[] = [
       en: 'How much of a React app survives without a framework: the data comes hourly from the public main repo, so the twin needs no backend at all.',
       de: 'Wie viel von einer React-App ohne Framework übrig bleibt: Die Daten kommen stündlich aus dem öffentlichen Haupt-Repo, der Zwilling braucht also gar kein Backend.',
     },
-    commits: 9,
-    started: '2026-10',
-    lastTouched: '2026-11',
     estHours: 15,
+    estCommits: 9,
     demo: `${PAGES}/anime-kalender-nativ/`,
     preview: true,
   },
@@ -167,10 +155,8 @@ export const PROJECTS: Project[] = [
       en: 'Scripting OBS from Lua, rewriting a recording profile safely, rolling segments that get joined with ffmpeg, and a placeholder file so a clip never looks finished before it is.',
       de: 'OBS per Lua skripten, ein Aufnahmeprofil sicher umschreiben, rollierende Segmente, die ffmpeg zusammenfügt, und eine Platzhalter-Datei, damit ein Clip nie fertig aussieht, bevor er es ist.',
     },
-    commits: 14,
-    started: '2026-10',
-    lastTouched: '2026-11',
     estHours: 20,
+    estCommits: 14,
     featured: {
       metric: { en: '9× less RAM, under 1 % CPU', de: '9× weniger RAM, unter 1 % CPU' },
       benefit: {
@@ -184,22 +170,18 @@ export const PROJECTS: Project[] = [
     category: 'serious',
     tech: ['JavaScript', 'Chrome Extension', 'Manifest V3'],
     description: {
-      en: 'A browser extension for 15 streaming and video sites (YouTube, Netflix, Disney+, Crunchyroll, Prime Video, Twitch and more): skips intros, sets playback speed from 0.2× to 5×, logs in automatically and highlights German dubs. In daily use since 2022, now at v1.16.',
-      de: 'Eine Browser-Erweiterung für 15 Streaming- und Videoseiten (YouTube, Netflix, Disney+, Crunchyroll, Prime Video, Twitch und mehr): überspringt Intros, stellt die Geschwindigkeit von 0,2× bis 5× ein, meldet automatisch an und hebt deutsche Synchros hervor. Seit 2022 täglich im Einsatz, inzwischen v1.16.',
+      en: 'A browser extension for more than 15 streaming and video sites (YouTube, Netflix, Disney+, Crunchyroll, Prime Video, Twitch and more): skips intros, sets playback speed from 0.2× to 5×, logs in automatically and highlights German dubs. In daily use since 2022, now at v{chromeVersion}.',
+      de: 'Eine Browser-Erweiterung für mehr als 15 Streaming- und Videoseiten (YouTube, Netflix, Disney+, Crunchyroll, Prime Video, Twitch und mehr): überspringt Intros, stellt die Geschwindigkeit von 0,2× bis 5× ein, meldet automatisch an und hebt deutsche Synchros hervor. Seit 2022 täglich im Einsatz, inzwischen v{chromeVersion}.',
     },
     knowledge: {
-      en: 'Chrome Extension APIs, Manifest V3 migration, content scripts against 15 sites that change their markup without warning, long-term maintenance of a personal toolset.',
-      de: 'Chrome-Extension-APIs, Manifest-V3-Migration, Content Scripts gegen 15 Seiten, die ihr Markup ohne Vorwarnung ändern, Langzeitpflege eines eigenen Toolsets.',
+      en: 'Chrome Extension APIs, Manifest V3 migration, content scripts against sites that change their markup without warning, long-term maintenance of a personal toolset.',
+      de: 'Chrome-Extension-APIs, Manifest-V3-Migration, Content Scripts gegen Seiten, die ihr Markup ohne Vorwarnung ändern, Langzeitpflege eines eigenen Toolsets.',
     },
-    commits: 474,
-    manualCommits: 456,
-    started: '2022-09',
-    lastTouched: '2026-11',
     estHours: 250,
+    estCommits: 456,
     preview: true,
-    highlight: true,
     featured: {
-      metric: { en: '15 sites, maintained since 2022', de: '15 Seiten, gepflegt seit 2022' },
+      metric: { en: '15+ sites, maintained since 2022', de: '15+ Seiten, gepflegt seit 2022' },
       benefit: {
         en: 'Saves the same clicks on every episode: no intro, the right speed, already logged in.',
         de: 'Spart bei jeder Folge dieselben Klicks: kein Intro, die richtige Geschwindigkeit, schon angemeldet.',
@@ -218,13 +200,10 @@ export const PROJECTS: Project[] = [
       en: 'Self-hosting, Docker Compose orchestration, reverse proxies, cloud free-tier constraints, writing docs for others.',
       de: 'Self-Hosting, Docker-Compose-Orchestrierung, Reverse Proxies, Cloud-Free-Tier-Grenzen, Doku für andere schreiben.',
     },
-    commits: 11,
-    started: '2026-07',
-    lastTouched: '2026-07',
     estHours: 20,
+    estCommits: 11,
     demo: `${PAGES}/homestream`,
     preview: true,
-    highlight: true,
   },
   {
     name: 'bubble-notifications',
@@ -238,10 +217,8 @@ export const PROJECTS: Project[] = [
       en: 'API design for libraries, CSS animation performance, publishing reusable code.',
       de: 'API-Design für Libraries, Performance von CSS-Animationen, Veröffentlichen von wiederverwendbarem Code.',
     },
-    commits: 35,
-    started: '2021-02',
-    lastTouched: '2026-08',
     estHours: 30,
+    estCommits: 35,
     preview: true,
   },
   {
@@ -256,10 +233,8 @@ export const PROJECTS: Project[] = [
       en: 'RxJS operators in practice, API pagination, infinite scrolling, Angular architecture on a real feature set.',
       de: 'RxJS-Operatoren in der Praxis, API-Pagination, Infinite Scrolling, Angular-Architektur an echten Features.',
     },
-    commits: 91,
-    started: '2021-03',
-    lastTouched: '2021-03',
     estHours: 50,
+    estCommits: 91,
     preview: true,
   },
   {
@@ -274,11 +249,9 @@ export const PROJECTS: Project[] = [
       en: 'Planning and delivering a certified solo project end-to-end: requirements, documentation, Maps API integration, presentation.',
       de: 'Ein zertifiziertes Soloprojekt komplett liefern: Anforderungen, Doku, Maps-API-Integration, Präsentation.',
     },
-    commits: 3,
-    started: '2021-03',
-    lastTouched: '2021-03',
     estHours: 150,
-    highlight: true,
+    estCommits: 3,
+    stats: { commits: 3, started: '2021-03', lastTouched: '2021-03', language: 'TypeScript', asOf: '2026-12-26' },
     repoPrivate: true,
   },
   {
@@ -293,10 +266,9 @@ export const PROJECTS: Project[] = [
       en: 'Date/time edge cases, calendar grid rendering strategies.',
       de: 'Datums-/Zeit-Sonderfälle, Rendering-Strategien für Kalender-Grids.',
     },
-    commits: 3,
-    started: '2022-08',
-    lastTouched: '2022-09',
     estHours: 10,
+    estCommits: 3,
+    stats: { commits: 3, started: '2022-08', lastTouched: '2022-09', language: 'TypeScript', asOf: '2026-12-26' },
     repoPrivate: true,
   },
   {
@@ -311,10 +283,8 @@ export const PROJECTS: Project[] = [
       en: 'Scroll APIs, browser inconsistencies, progressive enhancement.',
       de: 'Scroll-APIs, Browser-Inkonsistenzen, Progressive Enhancement.',
     },
-    commits: 5,
-    started: '2023-03',
-    lastTouched: '2026-08',
     estHours: 6,
+    estCommits: 5,
     preview: true,
   },
   {
@@ -329,10 +299,8 @@ export const PROJECTS: Project[] = [
       en: 'Working to someone else’s wishes, fast iteration on visual feedback.',
       de: 'Nach fremden Wünschen arbeiten, schnelle Iteration auf visuelles Feedback.',
     },
-    commits: 86,
-    started: '2021-02',
-    lastTouched: '2026-10',
     estHours: 35,
+    estCommits: 86,
     preview: true,
   },
   {
@@ -347,31 +315,26 @@ export const PROJECTS: Project[] = [
       en: 'Component communication, layout replication, presenting code to an audience.',
       de: 'Komponenten-Kommunikation, Layout-Nachbau, Code vor Publikum präsentieren.',
     },
-    commits: 22,
-    started: '2020-12',
-    lastTouched: '2021-01',
     estHours: 25,
+    estCommits: 22,
     preview: true,
   },
   {
     name: 'Portfolio-daniel-zaiser.de',
     category: 'serious',
-    tech: ['Angular 21', 'TypeScript', 'SCSS', 'Signals'],
+    tech: ['Angular {angular}', 'TypeScript', 'SCSS', 'Signals'],
     description: {
-      en: 'The repository behind this very website: bilingual Angular 21 portfolio (signals, zoneless, lazy routes) — including the complete hand-crafted predecessor site, preserved under /archive.',
-      de: 'Das Repository hinter genau dieser Webseite: zweisprachiges Angular-21-Portfolio (Signals, zoneless, Lazy Routes) — inklusive der komplett erhaltenen handgebauten Vorgänger-Seite unter /archive.',
+      en: 'The repository behind this very website: bilingual Angular {angular} portfolio (signals, zoneless, lazy routes) — including the complete hand-crafted predecessor site, preserved under /archive.',
+      de: 'Das Repository hinter genau dieser Webseite: zweisprachiges Angular-{angular}-Portfolio (Signals, zoneless, Lazy Routes) — inklusive der komplett erhaltenen handgebauten Vorgänger-Seite unter /archive.',
     },
     knowledge: {
-      en: 'Modern Angular 21 in practice — and how to give a legacy site a dignified home inside its successor.',
-      de: 'Modernes Angular 21 in der Praxis — und wie man einer alten Webseite ein würdiges Zuhause im Nachfolger gibt.',
+      en: 'Modern Angular in practice — and how to give a legacy site a dignified home inside its successor.',
+      de: 'Modernes Angular in der Praxis — und wie man einer alten Webseite ein würdiges Zuhause im Nachfolger gibt.',
     },
-    commits: 61,
-    started: '2021-02',
-    lastTouched: '2026-09',
     estHours: 100,
+    estCommits: 61,
     demo: 'https://daniel-zaiser.de',
     preview: true,
-    highlight: true,
   },
   {
     name: 'geoguessr-hints',
@@ -385,30 +348,9 @@ export const PROJECTS: Project[] = [
       en: 'Small data-pipeline design (per-country JSON → build script → static site feed), vendoring a 3D library for offline/CDN-free operation, respecting a CC BY-NC-SA source license in a derivative.',
       de: 'Kleines Datenpipeline-Design (JSON pro Land → Build-Skript → Datenfeed der Seite), eine 3D-Library vendored für Offline-/CDN-freien Betrieb, Umgang mit einer CC-BY-NC-SA-Quelllizenz in einem Derivat.',
     },
-    commits: 178,
-    started: '2026-07',
-    lastTouched: '2026-07',
     estHours: 30,
+    estCommits: 178,
     demo: `${PAGES}/geoguessr-hints`,
-    preview: true,
-  },
-  {
-    name: 'random',
-    category: 'serious',
-    tech: ['HTML', 'SVG', 'JavaScript', 'GeoJSON', 'mapshaper', 'Python'],
-    description: {
-      en: 'Learnable maps for GeoGuessr: click your way through the phone area codes of Argentina and Vietnam until a number on a shop sign tells you the region. Each map has a timed quiz, a border tour showing where one code ends and the next begins, and a road map without code borders to practise under game conditions. An overview collects all maps by category, searches codes and cities across them and brings codes back for review when they are due.',
-      de: 'Lernkarten für GeoGuessr: Man klickt sich durch die Telefonvorwahlen von Argentinien und Vietnam, bis eine Nummer auf dem Ladenschild die Region verrät. Jede Karte hat ein Quiz mit Timer, eine Grenz-Tour, die zeigt, wo ein Code endet und der nächste beginnt, und eine Straßenkarte ohne Codegrenzen zum Üben wie im Spiel. Eine Übersicht sammelt alle Karten nach Kategorie, durchsucht Vorwahlen und Städte und legt Codes wieder vor, wenn sie fällig sind.',
-    },
-    knowledge: {
-      en: 'Argentina publishes no map of its area codes, so the borders are estimated from about 2,900 towns with a known code (Voronoi cells merged by code), then compared with province borders, rivers and national roads to work out what each border follows. Plus spaced repetition in localStorage, one shared map engine for all countries, and accent-free search by Unicode folding (NFD, đ→d).',
-      de: 'Für Argentiniens Vorwahlen gibt es keine offizielle Karte. Die Grenzen sind deshalb aus rund 2.900 Orten mit bekannter Vorwahl geschätzt (Voronoi-Zellen, nach Code zusammengefasst) und dann mit Provinzgrenzen, Flüssen und Nationalstraßen abgeglichen, um herauszufinden, woran sich jede Grenze hält. Dazu zeitlich gestaffeltes Wiederholen im localStorage, eine gemeinsame Karten-Engine für alle Länder und akzentfreie Suche per Unicode-Faltung (NFD, đ→d).',
-    },
-    commits: 8,
-    started: '2026-12',
-    lastTouched: '2026-12',
-    estHours: 4,
-    demo: `${PAGES}/random/geoguessr/learnable-overview.html`,
     preview: true,
   },
 
@@ -425,10 +367,8 @@ export const PROJECTS: Project[] = [
       en: 'Reading hardware sensors headlessly via a local JSON endpoint, load-normalised comparison of measurement runs, thermal settling times that make short runs actively misleading, percentile-based thresholds instead of averages, and writing a prompt that constrains an agent to a cheap, verifiable path.',
       de: 'Hardware-Sensoren headless über einen lokalen JSON-Endpunkt auslesen, lastbereinigter Vergleich von Messläufen, thermische Einschwingzeiten, die kurze Läufe aktiv irreführend machen, perzentilbasierte Schwellen statt Mittelwerte, und einen Auftragstext schreiben, der einen Agenten auf einen günstigen, überprüfbaren Weg zwingt.',
     },
-    commits: 1,
-    started: '2026-08',
-    lastTouched: '2026-08',
     estHours: 5,
+    estCommits: 1,
   },
   {
     name: 'geoguessr-clues',
@@ -442,10 +382,8 @@ export const PROJECTS: Project[] = [
       en: 'Writing for a glance instead of a read, and keeping a research log of dead ends so nothing gets looked up twice.',
       de: 'Für einen Blick schreiben statt zum Durchlesen, und ein Recherche-Log der Sackgassen führen, damit nichts zweimal nachgeschlagen wird.',
     },
-    commits: 49,
-    started: '2026-08',
-    lastTouched: '2026-08',
     estHours: 15,
+    estCommits: 49,
   },
 
   // ===== Fun =====
@@ -459,13 +397,13 @@ export const PROJECTS: Project[] = [
         + 'in-fiction a card reading, and you can jump back to any scene you have reached and get exactly '
         + 'the state you had then \u2014 what you *know* stays, what you *are* rolls back. Every page carries '
         + 'its own oil-painted illustration, generated through a versioned prompt pipeline. '
-        + 'Prologue and chapter 1 are playable; nine chapters to go.',
+        + 'It appears chapter by chapter, starting with the prologue and chapter 1.',
       de: 'Ein zweisprachiges, illustriertes Choose-your-own-Adventure, das Band 1 von Steven Eriksons '
         + '\u201eDas Buch der Gefallenen\u201c nacherz\u00e4hlt. Branch-and-Bottleneck mit einem Dreh: Der '
         + 'Story-Graph ist in-fiction eine Kartenlegung, und man springt zu jeder erreichten Szene zur\u00fcck '
         + 'und bekommt exakt den Zustand von damals \u2014 was man *wei\u00df*, bleibt; was man *ist*, rollt '
         + 'zur\u00fcck. Jede Seite tr\u00e4gt ihre eigene, in \u00d6l gemalte Illustration aus einer versionierten '
-        + 'Prompt-Pipeline. Prolog und Kapitel 1 sind spielbar, neun Kapitel fehlen.',
+        + 'Prompt-Pipeline. Es erscheint Kapitel f\u00fcr Kapitel, den Anfang machen Prolog und Kapitel 1.',
     },
     knowledge: {
       en: 'Keeping a story spoiler-free by construction rather than by discipline \u2014 an unreached card '
@@ -482,10 +420,8 @@ export const PROJECTS: Project[] = [
         + '\u00fcbersteht \u2014 und Bestandsschutz, damit eine bessere Formulierung nicht still jedes bereits '
         + 'bezahlte Bild entwertet.',
     },
-    commits: 53,
-    started: '2026-08',
-    lastTouched: '2026-08',
     estHours: 35,
+    estCommits: 53,
     demo: `${PAGES}/malazan-cyoa/`,
     preview: true,
     featured: {
@@ -508,10 +444,9 @@ export const PROJECTS: Project[] = [
       en: 'Designing a headless deterministic core that runs identically in the game, in offline catch-up and in a simulation bot; taming double-exponential feedback with softcap chains until a run lasts weeks instead of twelve minutes; procedural creature silhouettes and a full synth engine with no asset files at all; shipping German and English complete from day one, with a missing translation as a compile error.',
       de: 'Einen kopflosen deterministischen Core bauen, der im Spiel, im Offline-Nachlauf und im Sim-Bot identisch läuft; doppelt-exponentielle Rückkopplung mit Softcap-Ketten bändigen, bis ein Durchlauf Wochen statt zwölf Minuten dauert; prozedurale Kreatur-Silhouetten und eine komplette Synth-Engine ganz ohne Asset-Dateien; Deutsch und Englisch von Tag eins vollständig, mit fehlender Übersetzung als Compile-Fehler.',
     },
-    commits: 2,
-    started: '2026-07',
-    lastTouched: '2026-07',
     estHours: 40,
+    estCommits: 2,
+    stats: { commits: 3, started: '2026-07', lastTouched: '2026-11', language: 'TypeScript', asOf: '2026-12-26' },
     demo: `${PAGES}/incremental-adventure-rewritten-live`,
     preview: true,
     repoPrivate: true,
@@ -521,20 +456,18 @@ export const PROJECTS: Project[] = [
     category: 'fun',
     tech: ['TypeScript', 'Vite', 'Canvas 2D', 'Web Audio', 'Game Design'],
     description: {
-      en: 'Medieval-fantasy anime-isekai incremental: a mage’s orb, four elements that feed each other, elemental spirits that answer to type matchups, and a time layer that resets everything for something permanent. Grown out of the isekai-idle mockups, released as v0.5.',
-      de: 'Incremental im Mittelalter-Fantasy-Anime-Isekai-Setting: der Orb eines Magiers, vier Elemente, die sich gegenseitig nähren, Elementargeister mit Typ-Schwächen und eine Zeit-Ebene, die alles für Dauerhaftes zurücksetzt. Aus den isekai-idle-Mockups entstanden, veröffentlicht als v0.5.',
+      en: 'Medieval-fantasy anime-isekai incremental: a mage’s orb, four elements that feed each other, elemental spirits that answer to type matchups, and a time layer that resets everything for something permanent. Grown out of the isekai-idle mockups.',
+      de: 'Incremental im Mittelalter-Fantasy-Anime-Isekai-Setting: der Orb eines Magiers, vier Elemente, die sich gegenseitig nähren, Elementargeister mit Typ-Schwächen und eine Zeit-Ebene, die alles für Dauerhaftes zurücksetzt. Aus den isekai-idle-Mockups entstanden.',
     },
     knowledge: {
       en: 'A pure core (game logic without DOM or audio) that the UI only reads; a visual language that avoids numbers entirely — every value is told through rings, orbiting orbs and fill levels; shipping a private source repo to public Pages through a build-only mirror repo.',
       de: 'Ein purer Core (Spiellogik ohne DOM und Audio), den die UI nur liest; eine visuelle Sprache ganz ohne Zahlen — jeder Wert wird über Ringe, kreisende Orbs und Füllstände erzählt; ein privates Quell-Repo über ein reines Build-Spiegel-Repo auf öffentliche Pages bringen.',
     },
-    commits: 206,
-    started: '2026-07',
-    lastTouched: '2026-08',
     estHours: 70,
+    estCommits: 206,
+    stats: { commits: 207, started: '2026-07', lastTouched: '2026-11', language: 'TypeScript', asOf: '2026-12-26' },
     demo: `${PAGES}/archmage-idle-live`,
     preview: true,
-    highlight: true,
     repoPrivate: true,
     publicRepo: 'archmage-idle-live',
   },
@@ -543,23 +476,19 @@ export const PROJECTS: Project[] = [
     category: 'fun',
     tech: ['JavaScript', 'HTML', 'CSS', 'Game Design'],
     description: {
-      en: '“Chronicles of the Forgotten Path”: a text-based incremental RPG in four chapters, with NPCs, quests, combat, needs, a skill tree and music. Plain HTML, CSS and JavaScript with no build step. My most persistent passion project, now in its third iteration.',
-      de: '„Chroniken des vergessenen Weges“: ein textbasiertes Incremental-RPG in vier Kapiteln, mit NPCs, Quests, Kämpfen, Bedürfnissen, Skillbaum und Musik. Reines HTML, CSS und JavaScript ohne Build-Schritt. Mein hartnäckigstes Herzensprojekt, inzwischen in der dritten Iteration.',
+      en: '“Chronicles of the Forgotten Path”: a text-based incremental RPG in four chapters, with NPCs, quests, combat, needs, a skill tree and music. Plain HTML, CSS and JavaScript with no build step. My most persistent passion project, in its third iteration.',
+      de: '„Chroniken des vergessenen Weges“: ein textbasiertes Incremental-RPG in vier Kapiteln, mit NPCs, Quests, Kämpfen, Bedürfnissen, Skillbaum und Musik. Reines HTML, CSS und JavaScript ohne Build-Schritt. Mein hartnäckigstes Herzensprojekt, in der dritten Iteration.',
     },
     knowledge: {
       en: 'Game loops, big-number math, save-game systems, balancing, and keeping motivation over many iterations.',
       de: 'Game Loops, Big-Number-Mathematik, Savegame-Systeme, Balancing und Motivation über viele Iterationen halten.',
     },
-    commits: 342,
-    manualCommits: 292,
-    started: '2026-06',
-    lastTouched: '2026-09',
     estHours: 150,
+    estCommits: 292,
     demo: `${PAGES}/incremental-adventure`,
     preview: true,
-    highlight: true,
     featured: {
-      metric: { en: '4 chapters, 290+ commits by hand', de: '4 Kapitel, 290+ Commits von Hand' },
+      metric: { en: '4 chapters, {incrementalCommits} commits by hand', de: '4 Kapitel, {incrementalCommits} Commits von Hand' },
       benefit: {
         en: 'Plays straight in the browser, no install, and keeps going while you are away.',
         de: 'Läuft direkt im Browser, ohne Installation, und spielt weiter, während man weg ist.',
@@ -578,14 +507,10 @@ export const PROJECTS: Project[] = [
       en: 'Three.js scenes and GPU particles, WebGL performance on mobile, prestige-layer game math, and a headless balance simulation that runs in CI.',
       de: 'Three.js-Szenen und GPU-Partikel, WebGL-Performance auf Mobilgeräten, Spielmathematik mit Prestige-Ebenen und eine kopflose Balance-Simulation, die in der CI läuft.',
     },
-    commits: 129,
-    manualCommits: 125,
-    started: '2026-07',
-    lastTouched: '2026-08',
     estHours: 60,
+    estCommits: 125,
     demo: `${PAGES}/stardust-to-singularity`,
     preview: true,
-    highlight: true,
     featured: {
       metric: { en: '5 prestige layers, balance tested in CI', de: '5 Prestige-Ebenen, Balance in der CI getestet' },
       benefit: {
@@ -606,10 +531,8 @@ export const PROJECTS: Project[] = [
       en: 'Rapid prototyping of one core mechanic in five visual and mechanical directions; using playable mockups as a decision tool instead of design documents.',
       de: 'Rapid Prototyping einer Kernmechanik in fünf visuellen und mechanischen Richtungen; spielbare Mockups als Entscheidungswerkzeug statt Design-Dokumenten.',
     },
-    commits: 1,
-    started: '2026-07',
-    lastTouched: '2026-07',
     estHours: 8,
+    estCommits: 1,
     demo: `${PAGES}/isekai-idle-mockups`,
     preview: true,
   },
@@ -625,11 +548,8 @@ export const PROJECTS: Project[] = [
       en: 'PWA installability, device orientation APIs, designing for a room full of players.',
       de: 'PWA-Installierbarkeit, Device-Orientation-APIs, Design für einen Raum voller Mitspieler.',
     },
-    commits: 60,
-    manualCommits: 58,
-    started: '2026-06',
-    lastTouched: '2026-08',
     estHours: 30,
+    estCommits: 58,
     demo: `${PAGES}/ratespiel-wer-bin-ich`,
     preview: true,
   },
@@ -645,11 +565,8 @@ export const PROJECTS: Project[] = [
       en: 'Story-driven game structure, TypeScript modelling of game content.',
       de: 'Story-getriebene Spielstruktur, TypeScript-Modellierung von Spielinhalten.',
     },
-    commits: 35,
-    manualCommits: 28,
-    started: '2026-06',
-    lastTouched: '2026-08',
     estHours: 20,
+    estCommits: 28,
     demo: `${PAGES}/anime-adventure`,
     preview: true,
   },
@@ -665,11 +582,8 @@ export const PROJECTS: Project[] = [
       en: 'Godot engine, GDScript, scene composition, exporting a game engine project for the web.',
       de: 'Godot-Engine, GDScript, Szenen-Komposition, Web-Export eines Game-Engine-Projekts.',
     },
-    commits: 20,
-    manualCommits: 18,
-    started: '2026-06',
-    lastTouched: '2026-08',
     estHours: 15,
+    estCommits: 18,
     demo: `${PAGES}/cosmic-forge`,
     preview: true,
   },
@@ -685,10 +599,8 @@ export const PROJECTS: Project[] = [
       en: 'Procedural generation, minimal-scope game design, a live leaderboard on Firebase, and a headless simulation for balancing.',
       de: 'Prozedurale Generierung, Game Design mit minimalem Scope, eine Live-Bestenliste auf Firebase und eine kopflose Simulation fürs Balancing.',
     },
-    commits: 12,
-    started: '2026-07',
-    lastTouched: '2026-07',
     estHours: 5,
+    estCommits: 12,
     demo: `${PAGES}/endless-arena`,
     preview: true,
   },
@@ -697,17 +609,15 @@ export const PROJECTS: Project[] = [
     category: 'abandoned',
     tech: ['JavaScript'],
     description: {
-      en: 'Started clone of the idle game Revolution Idle — a mechanics study. Unfinished and currently not really playable.',
-      de: 'Begonnener Klon des Idle-Games Revolution Idle — eine Mechanik-Studie. Unfertig und aktuell nicht wirklich spielbar.',
+      en: 'Started clone of the idle game Revolution Idle — a mechanics study. Unfinished and not really playable.',
+      de: 'Begonnener Klon des Idle-Games Revolution Idle — eine Mechanik-Studie. Unfertig und nicht wirklich spielbar.',
     },
     knowledge: {
       en: 'Deconstructing game mechanics, rapid prototyping.',
       de: 'Spielmechaniken zerlegen, schnelles Prototyping.',
     },
-    commits: 2,
-    started: '2026-06',
-    lastTouched: '2026-07',
     estHours: 5,
+    estCommits: 2,
     demo: `${PAGES}/revolution-idle-clone`,
     preview: true,
   },
@@ -723,10 +633,8 @@ export const PROJECTS: Project[] = [
       en: 'Signal-based state for high-frequency updates.',
       de: 'Signal-basierter State bei hochfrequenten Updates.',
     },
-    commits: 5,
-    started: '2025-08',
-    lastTouched: '2025-08',
     estHours: 6,
+    estCommits: 5,
     preview: true,
   },
   {
@@ -741,10 +649,9 @@ export const PROJECTS: Project[] = [
       en: 'When to drop perfectionism: architecture vs. momentum in hobby projects.',
       de: 'Wann Perfektionismus stört: Architektur vs. Momentum in Hobby-Projekten.',
     },
-    commits: 5,
-    started: '2025-03',
-    lastTouched: '2025-08',
     estHours: 15,
+    estCommits: 5,
+    stats: { commits: 6, started: '2025-03', lastTouched: '2026-08', language: 'JavaScript', asOf: '2026-12-26' },
     preview: true,
     repoPrivate: true,
   },
@@ -760,10 +667,9 @@ export const PROJECTS: Project[] = [
       en: 'Over-engineering as a learning experience — the architecture outgrew the game.',
       de: 'Over-Engineering als Lernerfahrung — die Architektur wuchs schneller als das Spiel.',
     },
-    commits: 2,
-    started: '2025-02',
-    lastTouched: '2025-02',
     estHours: 10,
+    estCommits: 2,
+    stats: { commits: 5, started: '2025-02', lastTouched: '2026-08', language: 'JavaScript', asOf: '2026-12-26' },
     preview: true,
     repoPrivate: true,
   },
@@ -779,10 +685,8 @@ export const PROJECTS: Project[] = [
       en: 'WebSockets, realtime state sync, latency handling.',
       de: 'WebSockets, Echtzeit-State-Sync, Umgang mit Latenz.',
     },
-    commits: 9,
-    started: '2024-04',
-    lastTouched: '2024-04',
     estHours: 15,
+    estCommits: 9,
     preview: true,
   },
   {
@@ -797,10 +701,8 @@ export const PROJECTS: Project[] = [
       en: 'Translating a live-show format into an app concept; knowing when to park a side project.',
       de: 'Ein Live-Show-Format in ein App-Konzept übersetzen; erkennen, wann man ein Nebenprojekt ruhen lässt.',
     },
-    commits: 4,
-    started: '2024-03',
-    lastTouched: '2026-07',
     estHours: 5,
+    estCommits: 4,
     preview: true,
   },
   {
@@ -815,10 +717,25 @@ export const PROJECTS: Project[] = [
       en: 'Algorithmic puzzle logic, grid-based UI state in Angular.',
       de: 'Algorithmische Puzzle-Logik, Grid-basierter UI-State in Angular.',
     },
-    commits: 9,
-    started: '2020-12',
-    lastTouched: '2020-12',
     estHours: 12,
+    estCommits: 9,
+    preview: true,
+  },
+  {
+    name: 'random',
+    category: 'fun',
+    tech: ['HTML', 'SVG', 'JavaScript'],
+    description: {
+      en: 'A drawer for small HTML pages that stand on their own, no build step, no dependencies. The first one is a map of the 34 provinces of Vietnam: type the phone number from a shop sign and the province lights up. It outgrew the drawer within days and became the learnable maps, which have their own entry.',
+      de: 'Eine Schublade für kleine, eigenständige HTML-Seiten, ohne Build-Schritt und ohne Abhängigkeiten. Die erste ist eine Karte der 34 Provinzen Vietnams: Telefonnummer vom Ladenschild eintippen, und die Provinz leuchtet auf. Binnen Tagen wurde ihr die Schublade zu klein; daraus sind die Lernkarten geworden, die einen eigenen Eintrag haben.',
+    },
+    knowledge: {
+      en: 'A single HTML file is a good way to find out whether an idea deserves a project.',
+      de: 'Eine einzelne HTML-Datei zeigt schnell, ob eine Idee ein Projekt verdient.',
+    },
+    estHours: 3,
+    estCommits: 14,
+    demo: `${PAGES}/random/geoguessr/vietnam-provinces.html`,
     preview: true,
   },
 ];

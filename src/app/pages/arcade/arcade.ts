@@ -1,5 +1,6 @@
-import { Component, computed, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { CATEGORY_LABELS, GAMES, Game, GameCategory, gamePreview } from '../../data/games';
+import { Facts } from '../../core/facts';
 import { HoverPreview } from '../../core/hover-preview';
 
 interface Section {
@@ -24,6 +25,12 @@ interface Section {
   host: { '(window:scroll)': 'hidePreview()' },
 })
 export class Arcade {
+  protected readonly facts = inject(Facts);
+
+  constructor() {
+    this.facts.ensure();
+  }
+
   protected readonly categoryLabels = CATEGORY_LABELS;
   protected readonly categories = Object.keys(CATEGORY_LABELS) as GameCategory[];
 

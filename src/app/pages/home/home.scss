@@ -43,7 +43,7 @@
 
 .stats {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(210px, calc(50% - 0.5rem)), 1fr));
   gap: 1rem;
   margin-bottom: 2.5rem;
 
@@ -108,4 +108,89 @@
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
+}
+
+/* ===== Learnable maps: the live world map next to the text ===== */
+.maps {
+  display: grid;
+  grid-template-columns: 1.25fr 1fr;
+  align-items: center;
+  gap: 1rem 2rem;
+  margin-bottom: 1rem;
+  padding: 1.4rem 1.6rem;
+
+  .hold {
+    display: block;
+    aspect-ratio: 2600 / 1670;
+  }
+
+  .kicker {
+    margin: 0;
+    color: var(--accent);
+    font-weight: 600;
+    font-size: 0.9rem;
+  }
+
+  h3 {
+    margin: 0.1rem 0 0.5rem;
+    font-size: 1.7rem;
+  }
+
+  .text p {
+    margin: 0 0 0.6rem;
+  }
+
+  .fresh {
+    font-size: 0.85rem;
+    color: var(--text-2);
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.7rem;
+    margin-top: 1rem;
+  }
+}
+
+/* ===== What was worked on last, from GitHub ===== */
+.recent {
+  margin-bottom: 2.5rem;
+
+  h3 {
+    margin: 0 0 0.6rem;
+  }
+
+  ol {
+    margin: 0 0 0.8rem;
+    padding: 0;
+    list-style: none;
+  }
+
+  li {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.5rem 0;
+    border-bottom: 1px solid var(--grid);
+  }
+
+  .name {
+    font-family: var(--mono);
+    font-size: 0.95rem;
+    overflow-wrap: anywhere;
+  }
+
+  time {
+    color: var(--text-2);
+    font-size: 0.9rem;
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 760px) {
+  .maps {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 1.1rem 1.2rem 1.3rem;
+  }
 }
