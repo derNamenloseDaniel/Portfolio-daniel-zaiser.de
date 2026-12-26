@@ -17,6 +17,7 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     // Footer
     'footer.built': 'Built with Angular {angular} — no trackers, no cookies.',
     'footer.source': 'Source of this site',
+    'footer.imprint': 'Imprint',
 
     // Home
     'home.hello': 'Hi, I’m',
@@ -211,6 +212,7 @@ export const TRANSLATIONS: Record<Lang, Record<string, string>> = {
     // Footer
     'footer.built': 'Gebaut mit Angular {angular} — ohne Tracker, ohne Cookies.',
     'footer.source': 'Quellcode dieser Seite',
+    'footer.imprint': 'Impressum',
 
     // Home
     'home.hello': 'Hallo, ich bin',
