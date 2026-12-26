@@ -4,6 +4,15 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  # Jede Nacht neu bauen: frische Zahlen und Vorschaubilder, auch ohne Commit.
+  schedule:
+    - cron: '17 2 * * *'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy
 
 jobs:
   build-and-deploy:
@@ -19,6 +28,22 @@ jobs:
 
       - name: Install dependencies
         run: yarn install --frozen-lockfile
+
+      # Zahlen aller Repos und der Lernkarten. Klappt das nicht, gilt der eingecheckte Stand.
+      - name: Refresh snapshot
+        run: node tools/snapshot.mjs
+        continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+
+      # Nur Bilder von Projekten, die sich seit der letzten Aufnahme geändert haben.
+      - name: Refresh stale previews
+        run: node tools/capture-previews.js --stale
+        continue-on-error: true
+        timeout-minutes: 12
+
+      - name: Test
+        run: yarn test --watch=false
 
       - name: Build
         run: yarn build

@@ -1,0 +1,48 @@
+name: Check
+
+# Wie der Deploy, nur ohne Auslieferung und ohne Secrets. Die fertige Seite hängt als
+# Artefakt am Lauf.
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+        run: yarn install --frozen-lockfile
+
+      # Zahlen aller Repos und der Lernkarten. Klappt das nicht, gilt der eingecheckte Stand.
+      - name: Refresh snapshot
+        run: node tools/snapshot.mjs
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+
+      # Nur Bilder von Projekten, die sich seit der letzten Aufnahme geändert haben.
+      - name: Refresh stale previews
+        run: node tools/capture-previews.js --stale
+        timeout-minutes: 12
+
+      - name: Test
+        run: yarn test --watch=false
+
+      - name: Build
+        run: yarn build
+
+      - name: Upload the built site
+        uses: actions/upload-artifact@v4
+        with:
+          name: site
+          path: dist/portfolio/browser
+          retention-days: 7
