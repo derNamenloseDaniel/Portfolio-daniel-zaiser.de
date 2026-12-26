@@ -28,6 +28,11 @@ export class I18n {
     return TRANSLATIONS[this.lang()][key] ?? key;
   }
 
+  /** For dates and numbers. */
+  locale(): string {
+    return this.lang() === 'de' ? 'de-DE' : 'en-US';
+  }
+
   /** Resolve an inline bilingual text object. */
   pick(text: LText): string {
     return text[this.lang()];
