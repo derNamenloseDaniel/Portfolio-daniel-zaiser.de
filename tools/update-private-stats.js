@@ -1,11 +1,10 @@
 /**
- * Refreshes the snapshot stats (commits / started / lastTouched) in
- * src/app/data/projects.ts for every project marked `repoPrivate: true`.
+ * Refreshes `stats` in src/app/data/projects.ts for every project marked
+ * `repoPrivate: true`.
  *
- * Why: the projects page overlays live stats from the anonymous GitHub API, which
- * cannot see private repos — those cards silently fall back to the snapshot. This
- * script reads the real numbers through the locally authenticated `gh` CLI and
- * rewrites the snapshot, so private-repo cards stay honest without opening the repo.
+ * Why: neither the visitor's browser nor tools/snapshot.mjs can see private repos. This
+ * script reads the real numbers through the locally authenticated `gh` CLI and writes them
+ * down with today's date, so private-repo cards stay honest without opening the repo.
  *
  * Usage:  node tools/update-private-stats.js          # all private entries
  *         node tools/update-private-stats.js <name…>  # only the given repos
@@ -60,10 +59,11 @@ for (let i = 0; i < anchors.length; i++) {
     continue;
   }
 
-  let newBlock = block
-    .replace(/commits: \d+,/, `commits: ${stats.commits},`)
-    .replace(/started: '[\d-]+',/, `started: '${stats.started}',`)
-    .replace(/lastTouched: '[\d-]+',/, `lastTouched: '${stats.lastTouched}',`);
+  const asOf = new Date().toISOString().slice(0, 10);
+  const newBlock = block.replace(
+    /stats: \{ .*?, language: ('[^']*'), asOf: '[\d-]+' \},/,
+    `stats: { commits: ${stats.commits}, started: '${stats.started}', lastTouched: '${stats.lastTouched}', language: $1, asOf: '${asOf}' },`,
+  );
   if (newBlock !== block) {
     out = out.replace(block, newBlock);
     touched++;

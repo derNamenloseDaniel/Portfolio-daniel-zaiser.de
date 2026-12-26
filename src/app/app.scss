@@ -16,7 +16,7 @@ main {
   border-left: none;
   border-right: none;
   border-top: none;
-  background: rgba(10, 15, 30, 0.75);
+  background: var(--header);
 }
 
 .header-inner {
@@ -46,7 +46,7 @@ main {
   height: 36px;
   border-radius: 10px;
   background: var(--accent-soft);
-  border: 1px solid rgba(53, 208, 186, 0.35);
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
   color: var(--accent);
   font-family: var(--mono);
   font-size: 0.9rem;
@@ -102,6 +102,13 @@ nav {
       color: var(--text-1);
     }
   }
+}
+
+.theme {
+  padding: 0;
+  background: none;
+  border: 0;
+  cursor: pointer;
 }
 
 .icon-link {
@@ -174,7 +181,7 @@ footer {
     align-items: flex-start;
     padding: 1.25rem;
     gap: 1rem;
-    background: rgba(10, 15, 30, 0.96);
+    background: var(--surface);
     border-bottom: 1px solid var(--glass-border);
     backdrop-filter: blur(14px);
     transform: translateY(-130%);

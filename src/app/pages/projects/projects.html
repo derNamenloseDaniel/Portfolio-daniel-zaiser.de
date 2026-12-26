@@ -13,15 +13,20 @@
       <span class="sub">+ {{ formatNumber(totalAuto()) }} {{ i18n.t('projects.summary.auto') }} = {{ formatNumber(totalCommits()) }} {{ i18n.t('projects.summary.total') }}</span>
     </div>
     <div class="sum">
-      <span class="num">~{{ formatNumber(totalHours) }}</span>
+      <span class="num">~{{ formatNumber(totalHours()) }}</span>
       <span class="lbl">{{ i18n.t('projects.summary.hours') }}</span>
     </div>
     <div class="sum">
       <span class="num">{{ yearsActive() }}</span>
       <span class="lbl">{{ i18n.t('projects.summary.years') }}</span>
     </div>
-    <div class="live-indicator" [class.on]="!liveLoading()" [title]="i18n.t('projects.live.tooltip')">
-      <span class="live-dot"></span>{{ i18n.t(liveLoading() ? 'projects.live.syncing' : 'projects.live.on') }}
+    <div class="live-indicator" [class.on]="live.state() === 'live'" [title]="i18n.t('projects.live.tooltip')" role="status">
+      <span class="live-dot"></span>
+      @switch (live.state()) {
+        @case ('live') { {{ i18n.t('projects.live.on') }} }
+        @case ('loading') { {{ i18n.t('projects.live.syncing') }} }
+        @default { {{ i18n.t('projects.live.asOf') }} {{ clock.date(live.asOf()) }} }
+      }
     </div>
   </div>
 
@@ -41,10 +46,13 @@
     <div class="featured">
       @for (p of featured; track p.name; let first = $first) {
         <article class="feat glass" [class.lead]="first">
-          <div class="feat-media" [class.no-shot]="!p.preview" aria-hidden="true">
-            @if (p.preview) {
+          <div class="feat-media" [class.no-shot]="!p.preview" [class.world]="p.name === maps.project" aria-hidden="true">
+            @if (p.name === maps.project) {
+              <app-learn-world compact />
+              <p class="fresh">v{{ maps.version() }} · {{ i18n.t('maps.updated') }} {{ clock.ago(maps.updatedAt()) }}</p>
+            } @else if (p.preview) {
               <img
-                [src]="previewUrl(p)"
+                [src]="previewOf(p)"
                 alt=""
                 width="800"
                 height="420"
@@ -55,20 +63,20 @@
             } @else {
               <div class="feat-ph">
                 <span class="ph-name">{{ p.name }}</span>
-                <span class="ph-metric">{{ i18n.pick(p.featured.metric) }}</span>
+                <span class="ph-metric">{{ facts.pick(p.featured.metric) }}</span>
               </div>
             }
           </div>
 
           <div class="feat-body">
-            <p class="metric">{{ i18n.pick(p.featured.metric) }}</p>
-            <h3>{{ p.name }}</h3>
+            <p class="metric">{{ facts.pick(p.featured.metric) }}</p>
+            <h3>{{ titleOf(p) }}</h3>
             <p class="benefit">{{ i18n.pick(p.featured.benefit) }}</p>
-            <p class="desc">{{ i18n.pick(p.description) }}</p>
+            <p class="desc">{{ facts.pick(p.description) }}</p>
 
             <div class="tech-tags">
               @for (t of p.tech.slice(0, 5); track t) {
-                <span class="tag">{{ t }}</span>
+                <span class="tag">{{ facts.fill(t) }}</span>
               }
             </div>
 
@@ -78,13 +86,16 @@
             </details>
 
             <footer>
-              @if (p.demo) {
-                <a class="btn primary" [href]="p.demo" target="_blank" rel="noopener">{{ i18n.t('projects.cta.open') }} ↗</a>
+              @if (demoOf(p); as demo) {
+                <a class="btn primary" [href]="demo" target="_blank" rel="noopener">{{ i18n.t('projects.cta.open') }} ↗</a>
+              }
+              @if (p.name === maps.project) {
+                <a class="btn" routerLink="/projects/learnable-maps">{{ i18n.t('projects.cta.figures') }}</a>
               }
               @if (hasRepoLink(p)) {
                 <a class="btn" [class.primary]="!p.demo" [href]="repoUrl(p)" target="_blank" rel="noopener">{{ i18n.t('projects.cta.code') }} ↗</a>
               } @else {
-                <span class="private-badge" [title]="i18n.t('projects.repo.private.tooltip')">🔒 {{ i18n.t('projects.repo.private') }}</span>
+                <span class="private-badge" [title]="privateNote(p)">🔒 {{ i18n.t('projects.repo.private') }}</span>
               }
               <span class="meta">
                 <span class="lang"><span class="lang-dot" [style.background]="langColor(p)"></span>{{ langOf(p) }}</span>
@@ -103,10 +114,10 @@
   <ng-template #item let-p>
     <li class="item" (mouseenter)="showPreview(p, $event)" (mouseleave)="hidePreview()">
       <div class="item-head">
-        <h4>{{ p.name }}</h4>
+        <h4>{{ titleOf(p) }}</h4>
         <span class="lang"><span class="lang-dot" [style.background]="langColor(p)"></span>{{ langOf(p) }}</span>
       </div>
-      <p class="item-desc">{{ i18n.pick(p.description) }}</p>
+      <p class="item-desc">{{ facts.pick(p.description) }}</p>
       <div class="item-foot">
         <span class="item-meta">
           @if (isFresh(p)) {
@@ -115,13 +126,13 @@
           <ng-container *ngTemplateOutlet="commitInfo; context: { $implicit: p }" /> · {{ span(p) }}
         </span>
         <span class="item-links">
-          @if (p.demo) {
-            <a [href]="p.demo" target="_blank" rel="noopener">{{ i18n.t('projects.demo') }} ↗</a>
+          @if (demoOf(p); as demo) {
+            <a [href]="demo" target="_blank" rel="noopener">{{ i18n.t('projects.demo') }} ↗</a>
           }
           @if (hasRepoLink(p)) {
             <a [href]="repoUrl(p)" target="_blank" rel="noopener">{{ i18n.t('projects.cta.code') }} ↗</a>
           } @else {
-            <span class="private-badge" [title]="i18n.t('projects.repo.private.tooltip')">🔒 {{ i18n.t('projects.repo.privateShort') }}</span>
+            <span class="private-badge" [title]="privateNote(p)">🔒 {{ i18n.t('projects.repo.privateShort') }}</span>
           }
         </span>
       </div>
@@ -158,12 +169,12 @@
   @if (hoveredPreview(); as hp) {
     <aside class="rich-preview" [style.left.px]="previewPos().x" [style.top.px]="previewPos().y" aria-hidden="true">
       <header>
-        <span class="rp-name">{{ hp.name }}</span>
+        <span class="rp-name">{{ titleOf(hp) }}</span>
         <span class="lang">
           <span class="lang-dot" [style.background]="langColor(hp)"></span>{{ langOf(hp) }}
         </span>
       </header>
-      <img [src]="previewUrl(hp)" alt="" decoding="async" width="800" height="420" />
+      <img [src]="previewOf(hp)" alt="" decoding="async" width="800" height="420" />
       <footer class="rp-src">{{ i18n.t(hp.demo ? 'projects.demo' : 'projects.repo') }}</footer>
     </aside>
   }

@@ -2,23 +2,31 @@
  * Renders the link-preview images (Open Graph / Twitter cards) for the site.
  *
  * Writes 1200x630 JPEGs to public/images/og/ — the size every messenger and social
- * network crops from. Two cards, because the site has two very different audiences:
+ * network crops from. One per audience:
  *
  *   daniel-zaiser.jpg  professional portfolio, for recruiters and colleagues
+ *   learnable-maps.jpg the page about the learnable maps, with their countries lit up
  *   arcade.jpg         the hidden /arcade, shared with friends — deliberately playful
  *
  * The cards are plain HTML/CSS rendered by headless Chrome, so they stay editable here
  * instead of living in a design tool. Colours come from src/styles.scss.
  *
- * Usage:  npm i --no-save puppeteer-core  &&  node tools/og-cards.js
- *         (CHROME_PATH overrides the Chrome location)
+ * Usage:  node tools/og-cards.js [name...]
+ *         (tools/chrome.js finds the Chrome, CHROME_PATH overrides it)
  */
 const puppeteer = require('puppeteer-core');
 const fs = require('fs');
 const path = require('path');
+const launchOptions = require('./chrome');
 
-const CHROME = process.env.CHROME_PATH || 'C:/Program Files/Google/Chrome/Application/chrome.exe';
 const OUT = path.join(__dirname, '..', 'public', 'images', 'og');
+
+// The world map of that page, with the countries that have maps when the card is rendered.
+const shapes = require('../src/app/data/world.json');
+const covered = new Set(require('../src/app/data/learn-maps.json').catalog.de.maps.map((m) => m.iso));
+const WORLD = `<svg viewBox="0 20 2600 1670">${Object.entries(shapes)
+  .map(([iso, d]) => `<path d="${d}" fill="${covered.has(iso) ? '#35d0ba' : '#27324f'}"/>`)
+  .join('')}</svg>`;
 
 const BASE = `
   * { box-sizing: border-box; margin: 0; }
@@ -62,6 +70,27 @@ const CARDS = {
     <div class="foot"><span class="dot" style="background:#35d0ba"></span>daniel-zaiser.de</div>
   `,
 
+  // ===== The learnable maps =====
+  'learnable-maps': `
+    <style>
+      ${BASE}
+      body { background: #0a0f1e; }
+      svg { position: absolute; right: -50px; top: 40px; width: 860px; stroke: #0a0f1e; stroke-width: 3; }
+      body::after {
+        content: ''; position: absolute; inset: 0;
+        background: linear-gradient(90deg, #0a0f1e 38%, rgba(10,15,30,0) 62%);
+      }
+      .kicker, h1, .sub, .foot { position: relative; z-index: 1; }
+      h1 { font-size: 92px; }
+      .sub { max-width: 520px; }
+    </style>
+    ${WORLD}
+    <div class="kicker">GeoGuessr</div>
+    <h1>Lernkarten</h1>
+    <div class="sub">Vorwahlen, Fernstraßen, Provinzen, Leitpfosten: wissen, wo man ist, statt zu raten.</div>
+    <div class="foot"><span class="dot" style="background:#35d0ba"></span>daniel-zaiser.de</div>
+  `,
+
   // ===== Special: the hidden arcade =====
   arcade: `
     <style>
@@ -97,8 +126,10 @@ const CARDS = {
 
 (async () => {
   fs.mkdirSync(OUT, { recursive: true });
-  const browser = await puppeteer.launch({ executablePath: CHROME, headless: 'new' });
+  const browser = await puppeteer.launch(launchOptions());
+  const only = process.argv.slice(2);
   for (const [name, html] of Object.entries(CARDS)) {
+    if (only.length && !only.includes(name)) continue;
     const page = await browser.newPage();
     await page.setViewport({ width: 1200, height: 630, deviceScaleFactor: 1 });
     await page.setContent(`<body>${html}</body>`, { waitUntil: 'networkidle0' });

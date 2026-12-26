@@ -1,129 +1,196 @@
-import { Injectable, signal } from '@angular/core';
+import { Injectable, computed, signal } from '@angular/core';
+import raw from '../data/snapshot.json';
+import { Commit, SPLITS, isBot } from './stats-core';
 
-export interface LiveRepoStats {
-  commits?: number;
-  /** YYYY-MM, from the repo's pushed_at. */
-  lastTouched?: string;
-  /** YYYY-MM, from the repo's created_at. */
-  started?: string;
-  language?: string;
+export interface RepoStats {
+  /** All commits, and those made by hand (see isBot). */
+  commits: number;
+  hand: number;
+  /** YYYY-MM of the first commit. */
+  started: string;
+  /** Moment of the newest commit. */
+  last: string;
+  /** Moment of the last push. */
+  pushed: string;
+  language: string | null;
+  /** Commits made after the snapshot, newest first (at most 100). Only from live data. */
+  fresh?: Commit[];
+  /** Hours estimated from the commit times; only for parts of a repo (SPLITS). */
+  hours?: number;
 }
+
+type Stats = Record<string, RepoStats>;
+
+/** Taken by tools/snapshot.mjs before every build. */
+export const SNAPSHOT = raw as {
+  takenAt: string;
+  repos: Stats;
+  facts: { animeTitles: number; chromeVersion: string };
+};
 
 const OWNER = 'derNamenloseDaniel';
 const API = 'https://api.github.com';
-const CACHE_KEY = 'dz-gh-live-stats-v1';
-const CACHE_TTL_MS = 6 * 60 * 60 * 1000;
+const CACHE_KEY = 'dz-github-v2';
+const FAILED_KEY = 'dz-github-failed';
+/** 60 requests per hour are free; a refresh needs one, plus one to three per repo with new commits. */
+const FRESH_MS = 20 * 60 * 1000;
+const RETRY_MS = 10 * 60 * 1000;
+const MAX_REPOS = 12;
 
-interface CachePayload {
+interface Cache {
+  /** The snapshot these numbers build on; a new deployment starts over. */
+  base: string;
   fetchedAt: number;
-  stats: Record<string, LiveRepoStats>;
+  stats: Stats;
 }
 
-interface GhRepo {
-  name: string;
-  language: string | null;
-  pushed_at: string;
-  created_at: string;
+interface ApiCommit {
+  html_url: string;
+  commit: { message: string; author: { name: string; date: string } };
 }
 
 /**
- * Fetches live repo stats (commits, dates, language) straight from the public GitHub REST API —
- * no backend, no token. GitHub exposes CORS + the `Link` pagination header for anonymous requests,
- * so commit counts can be read client-side via the last-page number.
- *
- * This is progressive enhancement only: callers always have static fallback data, so a failed or
- * rate-limited fetch (60 req/h per IP, unauthenticated) never breaks the page — it just means the
- * page shows the last-known-good snapshot instead of fully live numbers.
+ * Repo numbers, live from the public GitHub API on top of the snapshot of the last build.
+ * One request tells which repos were pushed to since then; only those are asked for their new
+ * commits. If anything fails, the last known numbers stay, and `state` says so.
  */
 @Injectable({ providedIn: 'root' })
-export class GithubLiveStats {
-  readonly stats = signal<Record<string, LiveRepoStats>>({});
-  readonly loading = signal(false);
+export class GithubLive {
+  readonly stats = signal<Stats>(SNAPSHOT.repos);
+  readonly state = signal<'loading' | 'live' | 'snapshot'>('loading');
+  /** Moment the numbers shown are from. */
+  readonly asOf = signal(SNAPSHOT.takenAt);
+
+  /** Public repos by last commit, newest first; a part of a repo stands for the whole. */
+  readonly recent = computed(() =>
+    Object.entries(this.stats())
+      .filter(([name]) => !SPLITS.some((s) => s.repo === name))
+      .sort(([, a], [, b]) => Date.parse(b.last) - Date.parse(a.last))
+      .map(([name, s]) => ({ name, last: s.last })),
+  );
 
   private started = false;
 
-  /** Kick off a live refresh for the given repo names. Cheap to call repeatedly — only fetches once per cache TTL. */
-  ensure(repoNames: string[]): void {
+  /** Starts the live refresh; safe to call from every page. */
+  ensure(): void {
     if (this.started) {
       return;
     }
     this.started = true;
 
-    const cached = this.readCache();
-    if (cached) {
-      this.stats.set(cached.stats);
-      if (Date.now() - cached.fetchedAt < CACHE_TTL_MS) {
+    const cache = read<Cache>(CACHE_KEY);
+    if (cache?.base === SNAPSHOT.takenAt) {
+      this.stats.set({ ...SNAPSHOT.repos, ...cache.stats });
+      this.asOf.set(new Date(cache.fetchedAt).toISOString());
+      if (Date.now() - cache.fetchedAt < FRESH_MS) {
+        this.state.set('live');
         return;
       }
     }
-    void this.refresh(repoNames);
+    // After a failure (usually the request limit) asking again at once would only fail again.
+    if (Date.now() - (read<number>(FAILED_KEY) ?? 0) < RETRY_MS) {
+      this.state.set('snapshot');
+      return;
+    }
+    void this.refresh();
   }
 
-  private async refresh(repoNames: string[]): Promise<void> {
-    this.loading.set(true);
+  private async refresh(): Promise<void> {
     try {
-      const res = await fetch(`${API}/users/${OWNER}/repos?per_page=100`);
-      if (!res.ok) {
-        return;
-      }
-      const repos: GhRepo[] = await res.json();
-      const byName = new Map(repos.map((r) => [r.name, r]));
+      const list = (await (await this.get(`/users/${OWNER}/repos?per_page=100`)).json()) as {
+        name: string;
+        language: string | null;
+        pushed_at: string;
+      }[];
+      const next: Stats = { ...SNAPSHOT.repos };
+      const changed = list
+        .filter((r) => next[r.name] && r.pushed_at !== next[r.name].pushed)
+        .sort((a, b) => Date.parse(b.pushed_at) - Date.parse(a.pushed_at))
+        .slice(0, MAX_REPOS);
 
-      const merged: Record<string, LiveRepoStats> = { ...this.stats() };
-      for (const name of repoNames) {
-        const r = byName.get(name);
-        if (r) {
-          merged[name] = {
-            ...merged[name],
-            lastTouched: r.pushed_at?.slice(0, 7),
-            started: r.created_at?.slice(0, 7),
-            language: r.language ?? merged[name]?.language,
-          };
-        }
-      }
-      this.stats.set({ ...merged });
-
-      const results = await Promise.allSettled(repoNames.map((name) => this.fetchCommitCount(name)));
-      const withCommits = { ...this.stats() };
-      for (const result of results) {
-        if (result.status === 'fulfilled') {
-          withCommits[result.value.name] = { ...withCommits[result.value.name], commits: result.value.commits };
-        }
-      }
-      this.stats.set(withCommits);
-      this.writeCache(withCommits);
+      await Promise.all(
+        changed.map(async (r) => {
+          const base = SNAPSHOT.repos[r.name];
+          const live = { pushed: r.pushed_at, language: r.language ?? base.language };
+          const all = await this.commitsSince(r.name, base.last);
+          const split = SPLITS.find((s) => s.repo === r.name);
+          if (split && all.count) {
+            const part = await this.commitsSince(r.name, base.last, split.path);
+            next[split.name] = add(SNAPSHOT.repos[split.name], part, live);
+            all.count -= part.count;
+            all.hand -= part.hand;
+          }
+          next[r.name] = add(base, all, live);
+        }),
+      );
+      this.stats.set(next);
+      this.asOf.set(new Date().toISOString());
+      this.state.set('live');
+      write(CACHE_KEY, { base: SNAPSHOT.takenAt, fetchedAt: Date.now(), stats: next } satisfies Cache);
     } catch {
-      // Network/CORS/rate-limit failure — keep whatever cache or static fallback callers already have.
-    } finally {
-      this.loading.set(false);
+      this.state.set('snapshot');
+      write(FAILED_KEY, Date.now());
     }
   }
 
-  private async fetchCommitCount(name: string): Promise<{ name: string; commits: number }> {
-    const res = await fetch(`${API}/repos/${OWNER}/${name}/commits?per_page=1`);
+  /** New commits after `last`: how many there are, and the newest 100 of them. */
+  private async commitsSince(repo: string, last: string, path?: string) {
+    const since = new Date(Date.parse(last) + 1000).toISOString();
+    const query = `/repos/${OWNER}/${repo}/commits?since=${since}${path ? `&path=${path}` : ''}`;
+    const res = await this.get(`${query}&per_page=100`);
+    const commits = (await res.json()) as ApiCommit[];
+    let count = commits.length;
+    if (res.headers.get('link')?.includes('rel="last"')) {
+      const pages = (await this.get(`${query}&per_page=1`)).headers.get('link');
+      count = Number(/[?&]page=(\d+)[^>]*>;\s*rel="last"/.exec(pages ?? '')?.[1] ?? count);
+    }
+    const byHand = commits.filter((c) => !isBot(c.commit.author.name)).length;
+    return {
+      count,
+      // With more than 100 new ones, the share of the newest 100 stands for all of them.
+      hand: count && Math.round((byHand / commits.length) * count),
+      commits: commits.map(
+        (c): Commit => ({ at: c.commit.author.date, message: c.commit.message.split('\n')[0], url: c.html_url }),
+      ),
+    };
+  }
+
+  private async get(path: string): Promise<Response> {
+    const res = await fetch(`${API}${path}`, { signal: AbortSignal.timeout(10_000) });
     if (!res.ok) {
-      throw new Error(`${name}: ${res.status}`);
+      throw new Error(`GitHub: ${res.status}`);
     }
-    const link = res.headers.get('link');
-    const match = link?.match(/[?&]page=(\d+)>;\s*rel="last"/);
-    return { name, commits: match ? Number(match[1]) : 1 };
+    return res;
   }
+}
 
-  private readCache(): CachePayload | null {
-    try {
-      const raw = localStorage.getItem(CACHE_KEY);
-      return raw ? (JSON.parse(raw) as CachePayload) : null;
-    } catch {
-      return null;
-    }
+function add(
+  base: RepoStats,
+  extra: { count: number; hand: number; commits: Commit[] },
+  live: Pick<RepoStats, 'pushed' | 'language'>,
+): RepoStats {
+  return {
+    ...base,
+    ...live,
+    commits: base.commits + extra.count,
+    hand: base.hand + extra.hand,
+    last: extra.commits[0]?.at ?? base.last,
+    fresh: extra.commits,
+  };
+}
+
+function read<T>(key: string): T | null {
+  try {
+    return JSON.parse(localStorage.getItem(key) ?? 'null') as T | null;
+  } catch {
+    return null;
   }
+}
 
-  private writeCache(stats: Record<string, LiveRepoStats>): void {
-    try {
-      const payload: CachePayload = { fetchedAt: Date.now(), stats };
-      localStorage.setItem(CACHE_KEY, JSON.stringify(payload));
-    } catch {
-      // Storage full/unavailable/private-mode — non-fatal, just skip caching.
-    }
+function write(key: string, value: unknown): void {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    // Storage full or blocked: the next visit simply asks again.
   }
 }

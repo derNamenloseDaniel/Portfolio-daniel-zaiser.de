@@ -5,8 +5,13 @@
   <title>Daniel Zaiser — Senior Software Developer (Angular)</title>
   <base href="/">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#0a0f1e">
-  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#0a0f1e" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#f3f6fb" media="(prefers-color-scheme: light)">
+  <meta name="color-scheme" content="light dark">
+  <script>
+    // Before the first paint: the theme the visitor chose (core/theme.ts), otherwise the system's.
+    try { const t = localStorage.getItem('dz-theme'); if (t) document.documentElement.dataset.theme = t; } catch {}
+  </script>
   <!-- social:start
        Link-Vorschau für WhatsApp, Telegram, Discord, Slack, iMessage, Facebook & Co.
        Diese Tags gelten für die GANZE Seite: die App ist ein Client-SPA mit einer

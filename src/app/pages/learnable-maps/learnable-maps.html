@@ -1,0 +1,124 @@
+<article class="page container">
+  <a class="back" routerLink="/projects">← {{ i18n.t('maps.back') }}</a>
+  <h1 class="page-title">{{ i18n.t('maps.title') }}</h1>
+  <p class="page-lead">{{ i18n.t('maps.lead') }}</p>
+  <div class="actions">
+    <a class="btn primary" [href]="data.url()" target="_blank" rel="noopener">{{ i18n.t('maps.cta.open') }} ↗</a>
+    <a class="btn" [href]="code" target="_blank" rel="noopener">{{ i18n.t('projects.cta.code') }} ↗</a>
+  </div>
+
+  <!-- ===== The infographic ===== -->
+  <section class="poster glass" aria-labelledby="figures">
+    <header>
+      <h2 id="figures">{{ i18n.t('maps.figures') }}</h2>
+      <p class="state" [class.on]="data.state() === 'live'" role="status">
+        <span class="dot"></span>
+        @switch (data.state()) {
+          @case ('live') { {{ i18n.t('maps.live.on') }} }
+          @case ('loading') { {{ i18n.t('maps.live.loading') }} }
+          @default {
+            <span>
+              @if (data.asOf().site; as at) { {{ i18n.t('maps.live.site') }} {{ clock.date(at) }}. }
+              @if (data.asOf().github; as at) { {{ i18n.t('maps.live.github') }} {{ clock.date(at) }}. }
+            </span>
+          }
+        }
+      </p>
+    </header>
+
+    <dl class="tiles">
+      @for (t of tiles(); track t.unit) {
+        <div><dd>{{ number(t.n) }}</dd><dt>{{ i18n.t('maps.unit.' + t.unit) }}</dt></div>
+      }
+      <div>
+        <dd>v{{ data.version() }}</dd>
+        <dt>{{ i18n.t('maps.updated') }} <time [attr.datetime]="data.updatedAt()">{{ clock.ago(data.updatedAt()) }}</time></dt>
+      </div>
+    </dl>
+
+    <section class="part" aria-labelledby="world">
+      <h3 id="world">{{ i18n.t('maps.world.title') }}</h3>
+      <p class="sub">{{ progress().text }}</p>
+      <div class="meter" aria-hidden="true"><i [style.width.%]="progress().share"></i></div>
+      <app-learn-world />
+    </section>
+
+    <section class="part" aria-labelledby="growth">
+      <h3 id="growth">{{ i18n.t('maps.growth.title') }}</h3>
+      <app-learn-growth />
+    </section>
+
+    <section class="part half" aria-labelledby="topics">
+      <h3 id="topics">{{ i18n.t('maps.topics.title') }}</h3>
+      <ul class="topics">
+        @for (c of topics(); track c.id) {
+          <li>
+            <span class="name">{{ c.title }}</span>
+            <span class="count">{{ c.count }}</span>
+            <span class="bar" aria-hidden="true"><i [style.width.%]="c.share"></i></span>
+            <span class="what">{{ c.what }}</span>
+          </li>
+        }
+      </ul>
+    </section>
+
+    <section class="part half" aria-labelledby="releases">
+      <h3 id="releases">{{ i18n.t('maps.releases.title') }}</h3>
+      <ol class="releases">
+        @for (r of latest(); track r.v) {
+          <li>
+            <p class="v"><strong>v{{ r.v }}</strong> <time [attr.datetime]="r.at">{{ clock.ago(r.at) }}</time></p>
+            <ul>
+              @for (item of r.items; track $index) {
+                <li [class]="item.kind"><b>{{ i18n.t('maps.kind.' + item.kind) }}</b> {{ item.text }}</li>
+              }
+            </ul>
+          </li>
+        }
+      </ol>
+      <a [href]="data.url('patch-notes.html')" target="_blank" rel="noopener">{{ i18n.t('maps.cta.notes') }} ↗</a>
+      <p class="commit">
+        {{ i18n.t('maps.commit') }} {{ clock.ago(data.lastCommit().at) }}:
+        <a [href]="data.lastCommit().url" target="_blank" rel="noopener" lang="en">{{ data.lastCommit().message }}</a>
+      </p>
+    </section>
+
+    <details class="part all">
+      <summary>{{ i18n.t('maps.all') }}</summary>
+      <dl>
+        @for (c of countries(); track c.name) {
+          <div>
+            <dt>{{ c.name }}</dt>
+            @for (m of c.maps; track m.key) {
+              <dd><a [href]="data.url(m.page)" target="_blank" rel="noopener">{{ m.topic }}</a></dd>
+            }
+          </div>
+        }
+      </dl>
+    </details>
+  </section>
+
+  <!-- ===== What it does ===== -->
+  <h2 class="section">{{ i18n.t('maps.stick.title') }}</h2>
+  <div class="stick">
+    @for (s of stick; track s) {
+      <figure>
+        <img [src]="shot(s)" alt="" width="800" height="420" loading="lazy" decoding="async" />
+        <figcaption>
+          <h3>{{ i18n.t('maps.stick.' + s) }}</h3>
+          <p>{{ i18n.t('maps.stick.' + s + '.text') }}</p>
+        </figcaption>
+      </figure>
+    }
+  </div>
+
+  <h2 class="section">{{ i18n.t('maps.hood.title') }}</h2>
+  <dl class="hood">
+    @for (h of hood; track h) {
+      <div>
+        <dt>{{ i18n.t('maps.hood.' + h) }}</dt>
+        <dd>{{ facts.t('maps.hood.' + h + '.text') }}</dd>
+      </div>
+    }
+  </dl>
+</article>

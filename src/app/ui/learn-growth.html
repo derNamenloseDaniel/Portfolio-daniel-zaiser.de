@@ -1,0 +1,76 @@
+<p class="readout">
+  <strong>{{ active().label }}</strong>
+  <span>{{ number(active().bucket.maps) }} {{ i18n.t('maps.unit.maps') }}</span>
+  <span>{{ number(active().bucket.commits) }} {{ i18n.t('maps.unit.commits') }}</span>
+  @for (k of kinds; track k) {
+    <span><i [class]="k"></i>{{ number(active().bucket[k]) }} {{ i18n.t('maps.kind.' + k) }}</span>
+  }
+</p>
+
+<svg
+  [attr.width]="width()"
+  [attr.height]="height"
+  role="img"
+  [attr.aria-label]="i18n.t('maps.growth.alt')"
+  (pointermove)="point($event)"
+  (pointerdown)="point($event)"
+  (pointerleave)="hovered.set(null)"
+>
+  @for (p of panels(); track p.id) {
+    <text class="title" x="0" [attr.y]="p.top - 16">{{ p.title }}</text>
+    @for (t of p.ticks; track t.y) {
+      <line class="grid" [attr.x1]="left" [attr.x2]="width() - right" [attr.y1]="t.y" [attr.y2]="t.y" />
+      <text class="tick" [attr.x]="left - 8" [attr.y]="t.y + 4">{{ t.n }}</text>
+    }
+  }
+
+  @if (hovered() !== null) {
+    <line class="cursor" [attr.x1]="active().x" [attr.x2]="active().x" [attr.y1]="panels()[0].top" [attr.y2]="panels()[2].base" />
+  }
+
+  <path class="area" [attr.d]="line().area" />
+  <path class="line" [attr.d]="line().line" />
+  <circle class="end" [attr.cx]="line().end.x" [attr.cy]="line().end.y" r="4.5" />
+  <text class="value" [attr.x]="line().end.x + 9" [attr.y]="line().end.y + 5">{{ line().end.n }}</text>
+
+  @for (c of columns(); track c.key) {
+    <path class="commits" [attr.d]="c.commits" />
+    @for (part of c.changes; track part.kind) {
+      <path [attr.class]="part.kind" [attr.d]="part.d" />
+    }
+  }
+
+  @for (d of dates(); track d.i) {
+    <text class="date" [attr.x]="d.x" [attr.y]="panels()[2].base + 20">{{ d.text }}</text>
+  }
+</svg>
+
+<details>
+  <summary>{{ i18n.t('maps.growth.table') }}</summary>
+  <div class="scroll" tabindex="0" role="region" [attr.aria-label]="i18n.t('maps.growth.table')">
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">{{ i18n.t('maps.growth.time') }}</th>
+          <th scope="col">{{ i18n.t('maps.unit.maps') }}</th>
+          <th scope="col">{{ i18n.t('maps.unit.commits') }}</th>
+          @for (k of kinds; track k) {
+            <th scope="col">{{ i18n.t('maps.kind.' + k) }}</th>
+          }
+        </tr>
+      </thead>
+      <tbody>
+        @for (b of table(); track b.start) {
+          <tr>
+            <th scope="row">{{ b.label }}</th>
+            <td>{{ number(b.maps) }}</td>
+            <td>{{ number(b.commits) }}</td>
+            @for (k of kinds; track k) {
+              <td>{{ number(b[k]) }}</td>
+            }
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</details>

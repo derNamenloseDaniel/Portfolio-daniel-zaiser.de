@@ -5,49 +5,74 @@
  * public/images/previews/projects/<repo-name>.webp — the projects page shows these on
  * card hover (see the `preview` flag in src/app/data/projects.ts).
  *
- * Usage:  npm i --no-save puppeteer-core  &&  node tools/capture-previews.js [name...]
- *         (no args = capture all; pass repo names to re-capture selectively)
+ * Usage:  node tools/capture-previews.js [name...]   all, or only the named ones
+ *         node tools/capture-previews.js --stale     only those whose repo has commits newer
+ *                                                    than the picture (tools/preview-dates.json)
  *
- * Needs a local Chrome (CHROME_PATH env var overrides the default install location).
+ * The deploy workflow runs --stale before every build, so a picture never shows an old state
+ * of a project for long. A page that answers with an error or renders blank is skipped, the
+ * committed picture stays.
+ *
+ * Needs a Chrome without a window: CHROME_PATH, or the one tools/chrome.js finds.
  */
 const puppeteer = require('puppeteer-core');
 const fs = require('fs');
 const path = require('path');
+const launchOptions = require('./chrome');
 
-const CHROME = process.env.CHROME_PATH || 'C:/Program Files/Google/Chrome/Application/chrome.exe';
 const PAGES = 'https://dernamenlosedaniel.github.io';
 const GH = 'https://github.com/derNamenloseDaniel';
 const OUT = path.join(__dirname, '..', 'public', 'images', 'previews', 'projects');
+const DATES = path.join(__dirname, 'preview-dates.json');
+const MAPS = `${PAGES}/random/geoguessr`;
+
+/** The learnable maps follow the browser language unless a language was chosen. */
+const mapShot = (page, lang) => ({
+  url: `${MAPS}/${lang === 'de' ? 'de/' : ''}${page}`,
+  wait: 1500,
+  repo: 'learnable-maps',
+  before: `localStorage.setItem('learn.lang', '${lang}')`,
+});
 
 // name → { url, wait: extra ms after networkidle (games/3D need render time),
 //          dismiss?: text of a blocking overlay button to click first,
 //          prepare?: page-side JS run before the wait (set up a worth-showing game state),
+//          before?: page-side JS run before the page's own scripts,
+//          repo?: entry in snapshot.json that tells when this last changed (default: name),
+//          gpu?: true = 3D that looks poor without a graphics card, so --stale leaves it out,
 //          local?: true = needs a local dev server, so it is SKIPPED on a full run and
 //                  only captured when you pass its name explicitly }
 const TARGETS = {
   'Portfolio-daniel-zaiser.de': { url: 'https://daniel-zaiser.de', wait: 2500 },
   'homestream': { url: `${PAGES}/homestream`, wait: 2000 },
-  'geoguessr-hints': { url: `${PAGES}/geoguessr-hints`, wait: 6000 },
-  // Ohne Lernstand sind die Länder auf den Karten grau. Also einen Beispielstand in den
-  // localStorage dieser Aufnahme legen, dann leuchten die gelernten Regionen farbig.
+  'geoguessr-hints': { url: `${PAGES}/geoguessr-hints`, wait: 6000, gpu: true },
+  // The learnable maps have pictures in both languages.
+  'learnable-maps-en': mapShot('learnable-phone-codes-brazil.html', 'en'),
+  'learnable-maps-de': mapShot('learnable-phone-codes-brazil.html', 'de'),
+  'learnable-maps-overview-en': mapShot('learnable-overview.html', 'en'),
+  'learnable-maps-overview-de': mapShot('learnable-overview.html', 'de'),
+  'learnable-maps-teach-en': mapShot('learnable-phone-codes-brazil.html?teach', 'en'),
+  'learnable-maps-teach-de': mapShot('learnable-phone-codes-brazil.html?teach', 'de'),
+  'anime-kalender-de': { url: 'https://anime-kalender.de', wait: 4000 },
+  'anime-kalender-nativ': { url: `${PAGES}/anime-kalender-nativ/`, wait: 3000 },
+  // Leere Karte sagt wenig: eine Ladenschild-Nummer in die Suche tippen, dann steht
+  // das Dropdown offen und HCM ist auf der Karte und im Seitenpanel markiert.
   'random': {
-    url: `${PAGES}/random/geoguessr/learnable-overview.html`,
+    url: `${PAGES}/random/geoguessr/vietnam-provinces.html`,
     wait: 800,
+    // Eigener Block-Scope: die Seite hat selbst ein globales const q.
     prepare: `{
-      const level = (keys, n) => Object.fromEntries(keys.map((k) => [k, n]));
-      const save = (k, v) => localStorage.setItem(k, JSON.stringify(v));
-      save('arcodes.levels', { ...level([11, 22, 23, 24, 26, 29, 33, 34, 35, 38], 3), 28: 1, 37: 2 });
-      save('vncodes.levels', { ...level([20, 21, 22, 23, 24, 25, 28], 3), 26: 1, 29: 2 });
-      render();
-      document.querySelector('#phone-codes').scrollIntoView();
+      const box = document.getElementById('q');
+      box.value = '0286 251 0916';
+      box.dispatchEvent(new Event('input', { bubbles: true }));
     }`,
   },
   'incremental-adventure': { url: `${PAGES}/incremental-adventure`, wait: 4000 },
-  'stardust-to-singularity': { url: `${PAGES}/stardust-to-singularity`, wait: 6000 },
+  'stardust-to-singularity': { url: `${PAGES}/stardust-to-singularity`, wait: 6000, gpu: true },
   'ratespiel-wer-bin-ich': { url: `${PAGES}/ratespiel-wer-bin-ich`, wait: 3000, dismiss: 'Im Browser' },
   'anime-adventure': { url: `${PAGES}/anime-adventure`, wait: 3000 },
   'cosmic-forge': { url: `${PAGES}/cosmic-forge`, wait: 8000, dismiss: 'Verstanden' },
-  'endless-arena': { url: `${PAGES}/endless-arena`, wait: 6000 },
+  'endless-arena': { url: `${PAGES}/endless-arena`, wait: 6000, gpu: true },
   'revolution-idle-clone': { url: `${PAGES}/revolution-idle-clone`, wait: 4000 },
   'isekai-idle-mockups': { url: `${PAGES}/isekai-idle-mockups`, wait: 4000 },
   // Quell-Repo ist privat, die Demo läuft aus dem öffentlichen Build-Spiegel. Der
@@ -157,39 +182,50 @@ const dismissOverlay = async (page, match) => {
   if (!clicked) await page.mouse.click(600, 318);
 };
 
-(async () => {
-  const only = process.argv.slice(2);
-  fs.mkdirSync(OUT, { recursive: true });
-  const browser = await puppeteer.launch({
-    executablePath: CHROME,
-    headless: 'new',
-    args: ['--mute-audio', '--hide-scrollbars', '--force-dark-mode'],
-  });
+const readJson = (file) => JSON.parse(fs.readFileSync(file, 'utf8'));
 
-  for (const [name, { url, wait, dismiss, prepare, local }] of Object.entries(TARGETS)) {
+(async () => {
+  const args = process.argv.slice(2);
+  const onlyStale = args.includes('--stale');
+  const only = args.filter((a) => !a.startsWith('--'));
+  const dates = readJson(DATES);
+  const { repos } = readJson(path.join(__dirname, '..', 'src', 'app', 'data', 'snapshot.json'));
+  const isStale = (name, repo) => !dates[name] || Date.parse(repos[repo]?.last ?? 0) > Date.parse(dates[name]);
+  fs.mkdirSync(OUT, { recursive: true });
+  const browser = await puppeteer.launch(launchOptions(['--force-dark-mode', '--enable-unsafe-swiftshader']));
+
+  for (const [name, { url, wait, dismiss, prepare, before, gpu, local, repo = name }] of Object.entries(TARGETS)) {
     if (only.length && !only.includes(name)) continue;
+    if (onlyStale && (local || gpu || !isStale(name, repo))) continue;
     if (!only.length && local) {
       console.log(`SKIP ${name} (braucht den lokalen Dev-Server — gezielt aufrufen)`);
       continue;
     }
+    const page = await browser.newPage();
     try {
-      const page = await browser.newPage();
       // CSS viewport 1200x630 (desktop layout), bitmap 800x420 via dsf 2/3.
       await page.setViewport({ width: 1200, height: 630, deviceScaleFactor: 2 / 3 });
-      await page.goto(url, { waitUntil: 'networkidle2', timeout: 45000 });
+      await page.emulateMediaFeatures([{ name: 'prefers-color-scheme', value: 'dark' }]);
+      if (before) await page.evaluateOnNewDocument(before);
+      const response = await page.goto(url, { waitUntil: 'networkidle2', timeout: 45000 });
+      if (!response?.ok()) throw new Error(`answered ${response?.status()}`);
       if (dismiss) {
         await new Promise((r) => setTimeout(r, 3000));
         await dismissOverlay(page, dismiss);
       }
       if (prepare) await page.evaluate(prepare);
       await new Promise((r) => setTimeout(r, wait));
-      const file = path.join(OUT, `${name}.webp`);
-      await page.screenshot({ path: file, type: 'webp', quality: 82 });
-      console.log(`OK  ${name} (${Math.round(fs.statSync(file).size / 1024)} KB)`);
-      await page.close();
+      const image = await page.screenshot({ type: 'webp', quality: 82 });
+      if (image.length < 4000) throw new Error('the page rendered blank');
+      fs.writeFileSync(path.join(OUT, `${name}.webp`), image);
+      dates[name] = new Date().toISOString();
+      console.log(`OK  ${name} (${Math.round(image.length / 1024)} KB)`);
     } catch (e) {
       console.log(`FAIL ${name}: ${e.message}`);
+    } finally {
+      await page.close();
     }
   }
   await browser.close();
+  fs.writeFileSync(DATES, `${JSON.stringify(Object.fromEntries(Object.entries(dates).sort()), null, 2)}\n`);
 })();

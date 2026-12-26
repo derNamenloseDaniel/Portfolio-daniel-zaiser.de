@@ -36,6 +36,9 @@
             <div class="finfo">
               <h3><span aria-hidden="true">{{ g.emoji }}</span> {{ g.title }}</h3>
               <p>{{ g.situation }}</p>
+              @if (g.live) {
+                <p class="flive">{{ facts.fill(g.live) }}</p>
+              }
               <div class="fmeta">
                 <span>👥 {{ g.players }}</span>
                 <span>⏱️ {{ g.playtime }}</span>
@@ -129,7 +132,10 @@
                 </dl>
               }
               <p class="situation">📍 {{ g.situation }}</p>
-              <p class="desc muted">{{ g.description }}</p>
+              <p class="desc muted">{{ facts.fill(g.description) }}</p>
+              @if (g.live) {
+                <p class="live">{{ facts.fill(g.live) }}</p>
+              }
               <a class="btn play" [class.primary]="!g.wip" [href]="g.url" target="_blank" rel="noopener">
                 {{ buttonLabel(g) }}<span class="sr-only"> – {{ g.title }} (öffnet in neuem Tab)</span>
               </a>

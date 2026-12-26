@@ -1,20 +1,49 @@
-/* ===== Design tokens — dark glassmorphism ===== */
+/* ===== Design tokens: dark glass, and the same in daylight =====
+   light-dark() picks by color-scheme, which follows the system unless the visitor chose a
+   theme (data-theme, see core/theme.ts). Components use only these names. */
 :root {
-  --bg-0: #0a0f1e;
-  --bg-1: #101830;
-  --glass: rgba(255, 255, 255, 0.055);
-  --glass-strong: rgba(255, 255, 255, 0.09);
-  --glass-border: rgba(255, 255, 255, 0.12);
-  --text-1: #e8eef6;
-  --text-2: #9aa7b8;
-  --accent: #35d0ba;
-  --accent-soft: rgba(53, 208, 186, 0.14);
-  --accent-2: #6aa5ff;
-  --danger: #ff6b7a;
-  --success: #4ade80;
+  color-scheme: light dark;
+  --bg-0: light-dark(#f3f6fb, #0a0f1e);
+  --bg-1: light-dark(#e6edf6, #101830);
+  /* What a glass panel looks like on the background, for places that need an opaque color. */
+  --surface: light-dark(#fbfcfe, #141b31);
+  --glass: light-dark(rgba(255, 255, 255, 0.72), rgba(255, 255, 255, 0.055));
+  --glass-strong: light-dark(#fff, rgba(255, 255, 255, 0.09));
+  --glass-border: light-dark(rgba(20, 38, 74, 0.15), rgba(255, 255, 255, 0.12));
+  --header: light-dark(rgba(248, 250, 253, 0.82), rgba(10, 15, 30, 0.75));
+  --field: light-dark(#fff, rgba(0, 0, 0, 0.3));
+  --shadow: light-dark(rgba(28, 46, 84, 0.18), rgba(0, 0, 0, 0.55));
+  --text-1: light-dark(#14203a, #e8eef6);
+  --text-2: light-dark(#4d5b73, #9aa7b8);
+  --accent: light-dark(#0a7567, #35d0ba);
+  --on-accent: light-dark(#fff, #06281f);
+  --accent-soft: light-dark(rgba(10, 117, 103, 0.09), color-mix(in srgb, var(--accent) 14%, transparent));
+  --accent-2: light-dark(#2f63c4, #6aa5ff);
+  --success: light-dark(#157a3e, #4ade80);
+  --warn: light-dark(#8a5a00, #ffd75e);
+  /* Charts: steps chosen per theme and checked for contrast and color blindness. */
+  --grid: light-dark(rgba(20, 38, 74, 0.11), rgba(255, 255, 255, 0.09));
+  --chart-1: light-dark(#0f9482, #1fa893);
+  --chart-2: light-dark(#c27a10, #c98a1e);
+  --chart-3: light-dark(#5566e0, #7c86f0);
+  --chart-neutral: light-dark(#6f7f9b, #8492ab);
+  --map-line: light-dark(#fbfcfe, #141b31);
+  --map-none: light-dark(#e6eaf1, #202a43);
+  --map-open: light-dark(#c3ccda, #3a4763);
+  --map-1: light-dark(#7cc9bd, #17705f);
+  --map-2: light-dark(#2f9f90, #25a893);
+  --map-3: light-dark(#0a6458, #7fecd9);
   --radius: 16px;
   --font: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   --mono: ui-monospace, 'Cascadia Code', Consolas, 'Courier New', monospace;
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
 }
 
 * {
@@ -26,7 +55,6 @@ html {
   /* Solid base colour: without it, everything below the first viewport rendered white in
      full-page captures and could flash white on overscroll. */
   background: var(--bg-0);
-  color-scheme: dark;
 }
 
 body {
@@ -46,8 +74,8 @@ body::before {
   z-index: -1;
   pointer-events: none;
   background:
-    radial-gradient(1100px 600px at 85% -10%, rgba(106, 165, 255, 0.13), transparent 60%),
-    radial-gradient(900px 700px at -10% 30%, rgba(53, 208, 186, 0.10), transparent 55%),
+    radial-gradient(1100px 600px at 85% -10%, color-mix(in srgb, var(--accent-2) 13%, transparent), transparent 60%),
+    radial-gradient(900px 700px at -10% 30%, color-mix(in srgb, var(--accent) 10%, transparent), transparent 55%),
     linear-gradient(160deg, var(--bg-0), var(--bg-1) 70%);
 }
 
@@ -87,7 +115,7 @@ a {
   .card {
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
-    background: rgba(255, 255, 255, 0.045);
+    background: light-dark(rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0.045));
   }
 }
 
@@ -98,7 +126,7 @@ a {
 
   &:hover {
     transform: translateY(-3px);
-    border-color: rgba(53, 208, 186, 0.35);
+    border-color: color-mix(in srgb, var(--accent) 35%, transparent);
     background: var(--glass-strong);
   }
 }
@@ -110,7 +138,7 @@ a {
   font-size: 0.78rem;
   background: var(--accent-soft);
   color: var(--accent);
-  border: 1px solid rgba(53, 208, 186, 0.25);
+  border: 1px solid color-mix(in srgb, var(--accent) 25%, transparent);
   white-space: nowrap;
 }
 
@@ -124,7 +152,7 @@ a {
   font-size: 1rem;
   font-family: var(--font);
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: border-color 0.2s ease, background 0.2s ease;
   text-decoration: none;
 
   &:hover {
@@ -136,11 +164,11 @@ a {
   &.primary {
     background: var(--accent);
     border-color: var(--accent);
-    color: #06281f;
+    color: var(--on-accent);
     font-weight: 600;
 
     &:hover {
-      filter: brightness(1.1);
+      background: color-mix(in srgb, var(--accent) 88%, var(--text-1));
     }
   }
 
@@ -214,8 +242,8 @@ a {
   pointer-events: none;
   border: 1px solid var(--glass-border);
   border-radius: 14px;
-  background: linear-gradient(180deg, rgba(16, 24, 48, 0.97), rgba(10, 15, 30, 0.97));
-  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.55);
+  background: var(--surface);
+  box-shadow: 0 18px 48px var(--shadow);
   overflow: hidden;
   /* Short delay so sweeping the cursor across the grid doesn't flash panels. */
   animation: rp-in 0.18s ease 0.1s both;
@@ -252,7 +280,7 @@ a {
     aspect-ratio: 40 / 21;
     font-size: 2.2rem;
     color: var(--text-2);
-    background: radial-gradient(ellipse at center, rgba(255, 255, 255, 0.05), transparent 70%);
+    background: radial-gradient(ellipse at center, var(--glass-strong), transparent 70%);
 
     span {
       font-size: 0.85rem;

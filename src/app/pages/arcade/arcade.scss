@@ -26,7 +26,8 @@
   min-height: 230px;
   border-radius: var(--radius);
   border: 1px solid var(--glass-border);
-  color: var(--text-1);
+  /* White on a darkened picture, in both themes. */
+  color: #fff;
   overflow: hidden;
   isolation: isolate;
   transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
@@ -55,8 +56,8 @@
   &:focus-visible {
     text-decoration: none;
     transform: translateY(-3px);
-    border-color: rgba(53, 208, 186, 0.5);
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+    border-color: color-mix(in srgb, var(--accent) 50%, transparent);
+    box-shadow: 0 10px 30px var(--shadow);
 
     .fshot {
       transform: scale(1.04);
@@ -77,6 +78,12 @@
       font-size: 0.85rem;
       color: rgba(255, 255, 255, 0.88);
     }
+  }
+
+  .flive {
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    color: #7fecd9;
   }
 
   .fmeta {
@@ -115,7 +122,7 @@
   padding: 0.75rem 1rem;
   border-radius: 10px;
   border: 1px solid var(--glass-border);
-  background: rgba(0, 0, 0, 0.3);
+  background: var(--field);
   color: var(--text-1);
   font: inherit;
   font-size: 1rem;
@@ -142,7 +149,7 @@
   font: inherit;
   font-size: 0.88rem;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: border-color 0.15s ease, color 0.15s ease;
 
   &:hover {
     color: var(--text-1);
@@ -193,10 +200,10 @@
   border-radius: 999px;
   font-size: 0.75rem;
   font-weight: 700;
-  background: rgba(255, 193, 7, 0.18);
+  /* Sits on a picture, so it is the same in both themes. */
+  background: rgba(33, 24, 2, 0.82);
   border: 1px solid rgba(255, 193, 7, 0.55);
   color: #ffd75e;
-  backdrop-filter: blur(6px);
 }
 
 .game.wip {
@@ -298,6 +305,13 @@
     flex: 1;
     margin: 0 0 1rem;
     font-size: 0.88rem;
+  }
+
+  .live {
+    margin: -0.4rem 0 1rem;
+    font-size: 0.8rem;
+    font-family: var(--mono);
+    color: var(--accent);
   }
 
   .play {

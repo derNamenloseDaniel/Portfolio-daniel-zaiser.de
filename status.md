@@ -54,7 +54,8 @@ SOFORT ins Archiv. Sortierung: 1 · In Arbeit → 2 · Queue → 3 · Zu besprec
 
 ### 4 · Warten auf dein Feedback
 
-— nichts offen.
+1. **Lernkarten als eigenes Projekt, nichts veraltet mehr, helles Design** (26.12.2026): liegt als
+   Pull Request aus `feat/learnable-maps-showcase` bereit, siehe Archiv Punkt 10.
 
 ## Deploy
 
@@ -77,10 +78,35 @@ deployt mit `wrangler pages deploy` nach **Cloudflare Pages** (Projekt `daniel-z
 - **Wichtig:** Kein `404.html` in den Build legen — es verdrängt auf Cloudflare Pages die
   `_redirects`-Regel und schaltet den SPA-Fallback ab (real passiert am 30.09.2026).
 
+## Zahlen und Bilder, die sich selbst aktualisieren
+
+Grundsatz (Daniel, 26.12.2026): Nichts im Portfolio darf veralten. Was wachsen kann, wird nicht
+getippt, sondern berechnet oder geladen.
+
+- **Live:** `core/github-live.ts` (ein Aufruf für alle Repos, dann nur die mit neuen Commits),
+  `core/learn-maps.ts` (Karten und Versionen direkt von der Lernkarten-Seite), `core/facts.ts`
+  (Zahlen in Texten: `{maps}`, `{animeTitles}` …).
+- **Gespeicherter Stand:** `tools/snapshot.mjs` läuft vor jedem Deploy und jede Nacht. Antwortet
+  eine Quelle nicht, zeigt die Seite diesen Stand **mit Datum**.
+- **Commits der Lernkarten** zählen nur im Ordner `geoguessr/` und werden bei `random`
+  abgezogen (`SPLITS` in `core/stats-core.ts`).
+- **Zeitaufwand:** Die Schätzung in `projects.ts` gilt für `estCommits` Commits und wächst mit den
+  Commits danach. Bei den Lernkarten kommt sie aus den Commit-Zeiten.
+- **Beruf:** `data/career.ts` ist die einzige Liste. Start- und Recruiter-Seite lesen beide daraus.
+- **Von Hand bleibt:** `tools/update-private-stats.js` (private Repos), `career.ts` bei einem
+  Stellenwechsel, `node tools/snapshot.mjs --shapes` nur, wenn sich Ländergrenzen ändern.
+- GitHub hält Zeitpläne an, wenn 60 Tage lang nichts im Repo passiert. Dann im Tab „Actions"
+  wieder einschalten; live geladen wird trotzdem.
+
+## Design hell und dunkel
+
+Alle Farben stehen als `light-dark()` in `src/styles.scss`; Komponenten benutzen nur die Namen.
+Ohne Wahl folgt die Seite dem System, der Schalter im Kopf merkt sich die Wahl (`dz-theme`).
+
 ## Link-Vorschau (Open Graph)
 
-Zwei Karten, weil die Seite zwei Publika hat: `public/images/og/daniel-zaiser.jpg`
-(Portfolio) und `.../arcade.jpg` (die versteckte Arcade). Beide rendert
+Drei Karten: `public/images/og/daniel-zaiser.jpg` (Portfolio), `.../learnable-maps.jpg`
+(Lernkarten) und `.../arcade.jpg` (die versteckte Arcade). Alle rendert
 `node tools/og-cards.js` aus HTML/CSS — 1200×630, das Maß, das alle Netzwerke schneiden.
 
 Die Tags stehen in `src/index.html` zwischen `<!-- social:start -->` und
@@ -89,7 +115,9 @@ Vorschau-Crawler führen kein JavaScript aus, und die App ist ein Client-SPA mit
 index.html — route-spezifische Tags müssen als echte Datei existieren. `yarn build`
 ruft deshalb `tools/social-preview.js` auf, das `arcade/index.html` mit den
 Arcade-Tags (plus `noindex`) daneben legt. Wer /arcade aufruft, bekommt diese Datei,
-dieselbe App startet, nur die Vorschau-Tags unterscheiden sich.
+dieselbe App startet, nur die Vorschau-Tags unterscheiden sich. Seit 26.12.2026 bekommen auch
+`/projects`, `/projects/learnable-maps`, `/for-recruiters` und `/archive` eigene Dateien
+(`projects.html` usw.); dabei entstehen `sitemap.xml` und `robots.txt` (ohne die Arcade).
 
 Auf Cloudflare Pages geprüft (30.09.2026): `/arcade/` liefert `arcade/index.html` mit eigener
 Vorschau VOR dem SPA-Fallback — die frühere Plesk-Befürchtung ist damit auch hier erledigt.
@@ -97,7 +125,7 @@ Vorschau VOR dem SPA-Fallback — die frühere Plesk-Befürchtung ist damit auch
 ## Private-Repo-Stats
 
 Die Live-Stats der Projektseite (anonyme GitHub-API) sehen private Repos nicht — deren
-Karten zeigen den Snapshot aus `projects.ts`. `node tools/update-private-stats.js`
+Karten zeigen den Stand aus `projects.ts` (`stats`, mit Datum). `node tools/update-private-stats.js`
 liest die echten Zahlen (Commits, Zeitraum) über das lokal angemeldete `gh` und
 schreibt den Snapshot neu. Auf Zuruf laufen lassen oder wenn ohnehin am Portfolio
 gearbeitet wird. Entscheidung 08.08.2026: `archmage-idle` bleibt privat; die Karte
@@ -111,6 +139,9 @@ verlinkt stattdessen den öffentlichen Build-Spiegel `archmage-idle-live`
 Einträge mit `local: true` (aktuell `archmage-idle`) brauchen einen laufenden
 lokalen Dev-Server des jeweiligen Projekts und werden nur auf Zuruf aufgenommen —
 sie richten sich per `prepare`-Snippet erst einen sehenswerten Spielstand ein.
+`--stale` nimmt nur Projekte neu auf, die seit der letzten Aufnahme Commits bekommen haben
+(`tools/preview-dates.json`); so läuft es vor jedem Deploy. `gpu: true` = 3D-Seiten, die ohne
+Grafikkarte schlecht aussehen, die bleiben dabei außen vor.
 
 ## Archiv
 
@@ -151,3 +182,8 @@ sie richten sich per `prepare`-Snippet erst einen sehenswerten Spielstand ein.
 9. **22.12.2026:** Projektkarte `random` führt jetzt zur Lernübersicht
    (`random/geoguessr/learnable-overview.html`) statt zur Vietnam-Provinzkarte. Texte und
    Vorschaubild angepasst; das `prepare`-Snippet legt dafür einen Beispiel-Lernstand an.
+10. **26.12.2026:** Lernkarten (`random/geoguessr`) als eigenes Projekt: zuerst in „Ausgewählte
+   Projekte", in der Arcade und auf der Startseite, dazu die Infografik unter
+   `/projects/learnable-maps`. `random` zeigt wieder die Vietnam-Provinzkarte. Ganze Seite auf
+   veraltende Angaben geprüft und umgestellt (Abschnitt „Zahlen und Bilder …"), helles Design,
+   Titel je Seite, Sitemap, nächtlicher Neubau.
