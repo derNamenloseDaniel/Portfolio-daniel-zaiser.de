@@ -4,6 +4,7 @@ import { yearsSince } from '../data/career';
 import { GAMES } from '../data/games';
 import { PROJECTS } from '../data/projects';
 import { LearnableMaps } from '../pages/learnable-maps/learnable-maps';
+import { Projects } from '../pages/projects/projects';
 import { Facts } from './facts';
 import { GithubLive, SNAPSHOT } from './github-live';
 import { I18n } from './i18n';
@@ -64,6 +65,17 @@ describe('texts and data', () => {
 
   it('has both languages for every text', () => {
     expect(Object.keys(TRANSLATIONS.de).sort()).toEqual(Object.keys(TRANSLATIONS.en).sort());
+  });
+
+  it('says on every project card when it was last updated', async () => {
+    TestBed.configureTestingModule({ providers: [provideRouter([])] });
+    vi.stubGlobal('fetch', () => Promise.reject(new Error('offline')));
+    const page = TestBed.createComponent(Projects);
+    await page.whenStable();
+    const times = [...(page.nativeElement as HTMLElement).querySelectorAll<HTMLTimeElement>('.feat time, .item time')];
+    expect(times.length).toBe(PROJECTS.length);
+    expect(times.filter((t) => Number.isNaN(Date.parse(t.dateTime)) || !t.textContent.trim())).toEqual([]);
+    vi.unstubAllGlobals();
   });
 
   it('has numbers for every project', () => {

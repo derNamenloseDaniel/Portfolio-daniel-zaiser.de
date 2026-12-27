@@ -32,7 +32,7 @@ const fetchStats = (repo) => {
   const m = linkLine.match(/[?&]page=(\d+)>; rel="last"/);
   const commits = m ? Number(m[1]) : 1;
   const first = commits === 1 ? last : gh(`api "repos/${OWNER}/${repo}/commits?per_page=1&page=${commits}" --jq ".[0].commit.committer.date"`);
-  return { commits, started: ym(first), lastTouched: ym(last) };
+  return { commits, started: ym(first), lastTouched: last };
 };
 
 const src = fs.readFileSync(DATA, 'utf8');

@@ -145,12 +145,12 @@
   justify-content: center;
   gap: 0.6rem;
   padding: 1rem 1.2rem;
+}
 
-  .fresh {
-    margin: 0;
-    font-size: 0.85rem;
-    color: var(--text-2);
-  }
+.feat-body .fresh {
+  margin: 0 0 0.35rem;
+  font-size: 0.85rem;
+  color: var(--text-2);
 }
 
 /* Projects without a screenshot (e.g. a desktop tool) get a typographic cover instead. */
@@ -363,6 +363,7 @@
 }
 
 .fresh-dot {
+  flex: none;
   width: 8px;
   height: 8px;
   border-radius: 50%;
