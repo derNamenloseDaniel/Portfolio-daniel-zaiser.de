@@ -23,7 +23,7 @@ export interface Project {
   estCommits: number;
   /**
    * Only for private repos: GitHub shows their numbers to nobody else, so
-   * tools/update-private-stats.js writes them here. All others: data/snapshot.json, then live.
+   * tools/update-private-stats.js writes them here, `lastTouched` as the moment of the newest commit. All others: data/snapshot.json, then live.
    */
   stats?: { commits: number; started: string; lastTouched: string; language: string; asOf: string };
   /** Set when there is something to open. */
@@ -251,7 +251,7 @@ export const PROJECTS: Project[] = [
     },
     estHours: 150,
     estCommits: 3,
-    stats: { commits: 3, started: '2021-03', lastTouched: '2021-03', language: 'TypeScript', asOf: '2026-12-26' },
+    stats: { commits: 3, started: '2021-03', lastTouched: '2021-03-23T12:50:38Z', language: 'TypeScript', asOf: '2026-12-27' },
     repoPrivate: true,
   },
   {
@@ -268,7 +268,7 @@ export const PROJECTS: Project[] = [
     },
     estHours: 10,
     estCommits: 3,
-    stats: { commits: 3, started: '2022-08', lastTouched: '2022-09', language: 'TypeScript', asOf: '2026-12-26' },
+    stats: { commits: 3, started: '2022-08', lastTouched: '2022-09-01T10:47:23Z', language: 'TypeScript', asOf: '2026-12-27' },
     repoPrivate: true,
   },
   {
@@ -446,7 +446,7 @@ export const PROJECTS: Project[] = [
     },
     estHours: 40,
     estCommits: 2,
-    stats: { commits: 3, started: '2026-07', lastTouched: '2026-11', language: 'TypeScript', asOf: '2026-12-26' },
+    stats: { commits: 3, started: '2026-07', lastTouched: '2026-11-20T12:02:03Z', language: 'TypeScript', asOf: '2026-12-27' },
     demo: `${PAGES}/incremental-adventure-rewritten-live`,
     preview: true,
     repoPrivate: true,
@@ -465,7 +465,7 @@ export const PROJECTS: Project[] = [
     },
     estHours: 70,
     estCommits: 206,
-    stats: { commits: 207, started: '2026-07', lastTouched: '2026-11', language: 'TypeScript', asOf: '2026-12-26' },
+    stats: { commits: 207, started: '2026-07', lastTouched: '2026-11-20T12:01:31Z', language: 'TypeScript', asOf: '2026-12-27' },
     demo: `${PAGES}/archmage-idle-live`,
     preview: true,
     repoPrivate: true,
@@ -651,7 +651,7 @@ export const PROJECTS: Project[] = [
     },
     estHours: 15,
     estCommits: 5,
-    stats: { commits: 6, started: '2025-03', lastTouched: '2026-08', language: 'JavaScript', asOf: '2026-12-26' },
+    stats: { commits: 6, started: '2025-03', lastTouched: '2026-08-12T15:17:48Z', language: 'JavaScript', asOf: '2026-12-27' },
     preview: true,
     repoPrivate: true,
   },
@@ -669,7 +669,7 @@ export const PROJECTS: Project[] = [
     },
     estHours: 10,
     estCommits: 2,
-    stats: { commits: 5, started: '2025-02', lastTouched: '2026-08', language: 'JavaScript', asOf: '2026-12-26' },
+    stats: { commits: 5, started: '2025-02', lastTouched: '2026-08-12T16:02:18Z', language: 'JavaScript', asOf: '2026-12-27' },
     preview: true,
     repoPrivate: true,
   },

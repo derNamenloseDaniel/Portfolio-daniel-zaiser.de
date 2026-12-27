@@ -98,8 +98,13 @@ export class Projects {
     return this.live.stats()[p.name]?.started ?? p.stats?.started ?? '';
   }
 
+  /** Moment of the last change: the newest release of the maps, for all others the newest commit. */
+  protected updatedOf(p: Project): string {
+    return p.name === this.maps.project ? this.maps.updatedAt() : (this.live.stats()[p.name]?.last ?? p.stats?.lastTouched ?? '');
+  }
+
   protected lastTouchedOf(p: Project): string {
-    return this.live.stats()[p.name]?.last.slice(0, 7) ?? p.stats?.lastTouched ?? '';
+    return this.updatedOf(p).slice(0, 7);
   }
 
   protected langOf(p: Project): string {

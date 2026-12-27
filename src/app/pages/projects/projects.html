@@ -49,7 +49,6 @@
           <div class="feat-media" [class.no-shot]="!p.preview" [class.world]="p.name === maps.project" aria-hidden="true">
             @if (p.name === maps.project) {
               <app-learn-world compact />
-              <p class="fresh">v{{ maps.version() }} · {{ i18n.t('maps.updated') }} {{ clock.ago(maps.updatedAt()) }}</p>
             } @else if (p.preview) {
               <img
                 [src]="previewOf(p)"
@@ -71,6 +70,10 @@
           <div class="feat-body">
             <p class="metric">{{ facts.pick(p.featured.metric) }}</p>
             <h3>{{ titleOf(p) }}</h3>
+            <p class="fresh">
+              @if (p.name === maps.project) { v{{ maps.version() }} · }
+              {{ i18n.t('maps.updated') }} <time [attr.datetime]="updatedOf(p)">{{ clock.ago(updatedOf(p)) }}</time>
+            </p>
             <p class="benefit">{{ i18n.pick(p.featured.benefit) }}</p>
             <p class="desc">{{ facts.pick(p.description) }}</p>
 
@@ -123,7 +126,10 @@
           @if (isFresh(p)) {
             <span class="fresh-dot" [title]="i18n.t('projects.fresh')"></span>
           }
-          <ng-container *ngTemplateOutlet="commitInfo; context: { $implicit: p }" /> · {{ span(p) }}
+          <span>
+            <ng-container *ngTemplateOutlet="commitInfo; context: { $implicit: p }" /> · {{ i18n.t('projects.since') }} {{ month(startedOf(p)) }} ·
+            {{ i18n.t('maps.updated') }} <time [attr.datetime]="updatedOf(p)">{{ clock.ago(updatedOf(p)) }}</time>
+          </span>
         </span>
         <span class="item-links">
           @if (demoOf(p); as demo) {
